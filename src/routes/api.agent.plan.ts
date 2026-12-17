@@ -3,6 +3,14 @@ import { z } from "zod";
 import { modelAvailability } from "@/lib/agent/providers";
 import { accessOf } from "@/lib/db/access.server";
 import { usageState } from "@/lib/billing/limits.server";
+import { qieIdForEmail } from "@/lib/billing/qie-id-credit.server";
+import {
+  QIE_ID_SITE,
+  QIE_ID_UPSELL,
+  launchDecision,
+  qieIdLaunchCreditUsd,
+  standardLaunchCreditUsd,
+} from "@/lib/billing/launch-credit";
 import { dbConfigured, insert, rpc } from "@/lib/db/admin.server";
 import { fail, isAdmin, personOf, requestEmail, requestOwner } from "@/lib/db/request.server";
 import { checkRateLimit, clientKeyFromRequest } from "@/lib/rateLimit.server";
@@ -20,15 +28,35 @@ export const Route = createFileRoute("/api/agent/plan")({
         const owner = requestOwner(request);
         if (!owner) return fail("no_grant", "Sign in with your email first.", 401);
         try {
-          const [access, today] = await Promise.all([
+          const [access, today, qie] = await Promise.all([
             accessOf(owner),
             // What today used, against the limits shown beside it.
             dbConfigured() ? usageState(owner, null).catch(() => null) : null,
+            qieIdForEmail(requestEmail(request)).catch(() => ({
+              wallet: null,
+              name: null,
+              unknown: true,
+            })),
           ]);
+          const standardUsd = standardLaunchCreditUsd(process.env, access.launchCreditUsd);
+          const holderUsd = qieIdLaunchCreditUsd(process.env, standardUsd);
           return Response.json({
             ok: true,
             access: {
               ...access,
+              // What this account would receive: the QIE ID amount when the
+              // linked wallet holds a .qie name, otherwise the standard amount.
+              launchCreditUsd: qie.name ? holderUsd : standardUsd,
+              qieId: {
+                holder: !!qie.name,
+                name: qie.name,
+                unknown: qie.unknown,
+                walletLinked: !!qie.wallet,
+                standardUsd,
+                holderUsd,
+                upsell: QIE_ID_UPSELL,
+                upsellUrl: QIE_ID_SITE,
+              },
               today: today ? { spent: today.daySpent, runs: today.runsToday } : null,
               models: modelAvailability(),
             },
@@ -56,19 +84,43 @@ export const Route = createFileRoute("/api/agent/plan")({
           }
           if (parsed.data.action === "claim") {
             // One per person: plus-addressed or dotted variants of the same
-            // Gmail inbox count as one.
-            const result = await rpc<{ ok: boolean; reason?: string }>("claim_launch_credit_v2", {
-              p_owner: owner,
-              p_identity: personOf(email),
+            // Gmail inbox count as one. A .qie name raises the amount, once
+            // per name and once per account.
+            const [current, qie] = await Promise.all([accessOf(owner), qieIdForEmail(email)]);
+            const standardUsd = standardLaunchCreditUsd(process.env, current.launchCreditUsd);
+            const decision = launchDecision({
+              standardUsd,
+              holderUsd: qieIdLaunchCreditUsd(process.env, standardUsd),
+              qieName: qie.unknown ? null : qie.name,
+              alreadyUsd: current.launch,
             });
-            if (!result.ok) {
+            if (decision.mode === "none") {
               return fail(
-                result.reason ?? "unavailable",
-                result.reason === "already_claimed"
-                  ? "Launch credit has already been claimed for this email."
-                  : "All 20 launch credits have been claimed.",
+                "already_claimed",
+                "Launch credit has already been claimed for this email.",
                 409,
               );
+            }
+            const result = await rpc<{ ok: boolean; reason?: string; topped_up?: boolean }>(
+              "claim_launch_credit_v3",
+              {
+                p_owner: owner,
+                p_identity: personOf(email),
+                p_amount: decision.amountUsd,
+                p_qie_name: decision.qieName,
+              },
+            );
+            if (!result.ok) {
+              const reason = result.reason ?? "unavailable";
+              const message =
+                reason === "qie_name_used"
+                  ? "That QIE ID has already been used for launch credit on another account."
+                  : reason === "already_claimed"
+                    ? "Launch credit has already been claimed for this email."
+                    : reason === "invalid_amount"
+                      ? "That launch credit amount is not available."
+                      : "All launch credits have been claimed.";
+              return fail(reason, message, 409);
             }
           } else {
             await insert(

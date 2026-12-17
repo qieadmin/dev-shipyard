@@ -14,6 +14,7 @@ import {
 } from "@/lib/publish/sites.server";
 import {
   addAppHost,
+  appsWildcardCert,
   addressCheck,
   capacityFor,
   claimAppHost,
@@ -158,7 +159,7 @@ export const Route = createFileRoute("/api/publish")({
         // cap is refused here, before today's quota is spent on it.
         const hosting = registersHosts();
         const limit = maxAppAliases();
-        if (hosting) {
+        if (hosting && !appsWildcardCert()) {
           const room = await capacityFor(store, parsed.data.slug, limit).catch(() => null);
           if (room && !room.ok) return fail("full", room.message, 503);
         }

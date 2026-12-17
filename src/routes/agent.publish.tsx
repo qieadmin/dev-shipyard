@@ -17,6 +17,7 @@ import { fetchWithGrant } from "@/lib/agent-access/grant";
 import { useAuth } from "@/hooks/useAuth";
 import { useProjects } from "@/lib/coding-agent/projects";
 import { cn } from "@/lib/utils";
+import { chosenSlug } from "@/lib/coding-agent/publish-slug";
 
 // Publishing, as a page: put a project's build live at
 // <name>.devstation.online, publish it again after changes, point a domain of
@@ -80,18 +81,6 @@ function CopyText({ text }: { text: string }) {
       )}
     </button>
   );
-}
-
-function slugify(name: string): string {
-  const s = name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40)
-    .replace(/-+$/g, "");
-  return s.length >= 3 ? s : `${s || "my"}-app`;
 }
 
 async function api<T>(
@@ -335,7 +324,7 @@ function PublishPage() {
     if (ready && signedIn && workspace) void load();
   }, [ready, signedIn, workspace, load]);
   useEffect(() => {
-    if (project && !slug) setSlug(slugify(project.name));
+    if (project && !slug) setSlug(chosenSlug(project.name));
   }, [project, slug]);
 
   // Is the name free? Checked a moment after typing stops.

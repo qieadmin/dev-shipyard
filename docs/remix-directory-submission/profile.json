@@ -1,0 +1,15 @@
+{
+  "name": "qie",
+  "displayName": "QIE",
+  "description": "Deploy and verify contracts on QIE Testnet (chain 1983) and QIE Mainnet (chain 1990) from Remix, with MetaMask, QIE Wallet or a free test wallet, and automatic source verification on QIE's explorer.",
+  "documentation": "https://devstation.qie.digital/docs/remix",
+  "version": "1.0.0",
+  "methods": [],
+  "events": [],
+  "icon": "https://devstation.qie.digital/icon-192.png",
+  "location": "sidePanel",
+  "url": "https://devstation.qie.digital/remix-plugin",
+  "repo": "https://github.com/qieadmin/dev-shipyard",
+  "maintainedBy": "QIE Blockchain",
+  "authorContact": "https://devstation.qie.digital"
+}

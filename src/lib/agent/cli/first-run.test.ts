@@ -121,6 +121,8 @@ describe("what the agent knows about QIE", () => {
     expect(CODING_AGENT_SYSTEM).toContain(`RPC in this order: ${mainnet.join(", ")}`);
     // Where one URL fits, it is rpc5mainnet.
     expect(CODING_AGENT_SYSTEM).toContain("use https://rpc5mainnet.qie.digital/ for mainnet");
+    expect(CODING_AGENT_SYSTEM).toContain("A simple app");
+    expect(CODING_AGENT_SYSTEM).toContain("do not install axe");
   });
 
   it("lists rpc1 to rpc5 for testnet, never rpc6testnet", () => {

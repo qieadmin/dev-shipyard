@@ -133,6 +133,27 @@ describe("the agent loop", () => {
     expect(toolResult).toContain("DevStation sent it 2 test QIE");
   });
 
+  it("tells the person how to get real QIE when they asked for mainnet", async () => {
+    const workspace = ws();
+    const provider = new MockProvider([
+      { text: "", toolCalls: [{ id: "1", name: "create_wallet", input: {} }] },
+      { text: "Waiting on funds." },
+    ]);
+    await new Orchestrator({
+      provider,
+      workspace,
+      autonomy: "autonomous",
+      requestApproval: async () => true,
+      fundWallet: async () => "DevStation sent it 1 test QIE on QIE Testnet; it has arrived.",
+    }).run("publish a guestbook on QIE mainnet");
+
+    const toolResult = JSON.stringify(provider.calls.at(-1));
+    expect(toolResult).toContain("https://www.qiewallet.me");
+    expect(toolResult).toContain("Test QIE does not count on mainnet");
+    expect(toolResult).toContain("exchange");
+    expect(toolResult).not.toContain("$QIE");
+  });
+
   it("reads a file, patches it, and reports what it did", async () => {
     const workspace = ws({ "greet.js": GREET });
     const provider = new MockProvider([

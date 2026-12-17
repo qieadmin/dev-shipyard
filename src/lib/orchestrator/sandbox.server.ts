@@ -20,6 +20,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { Sandbox } from "@vercel/sandbox";
+import { configuredAppsDomain } from "@/lib/coding-agent/publish-slug";
 
 /** The bundled agent server, loaded only when a sandbox needs it (and never
  *  in unit tests, which cannot build it). */
@@ -165,7 +166,14 @@ const fail = (status: number, message: string): RunnerReply => ({
 /** What the server inside the sandbox is given. No model key: model calls
  *  go through this site's proxy with a pass for each turn (api/model), so
  *  nothing the agent or the project's own scripts run can read a key. */
-function serverEnv(token: string, build: string): Record<string, string> {
+function serverEnv(
+  token: string,
+  build: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  // The sandbox does not inherit the site's env. Without the apps domain the
+  // agent invents devstation.online for an app that is published on the
+  // configured domain.
   return {
     RUNNER_TOKEN: token,
     SESSION_SECRET: token,
@@ -176,6 +184,7 @@ function serverEnv(token: string, build: string): Record<string, string> {
     DEVSTATION_SANDBOX: "off",
     DEVSTATION_ISOLATED_HOST: "1",
     DEVSTATION_BUILD: build,
+    SITES_DOMAIN: configuredAppsDomain(env),
   };
 }
 

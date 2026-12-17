@@ -605,7 +605,7 @@ export const Route = createFileRoute("/api/agent/workspace")({
             if (!isolation.ok) return fail("not_isolated", isolation.why, 503);
           }
           if (data.prompt?.trim()) {
-            const locked = await modelProblem(owner, data.model);
+            const locked = await modelProblem(owner, data.model, emailOf(claims));
             if (locked) {
               return fail(
                 locked.status === 402 ? "upgrade_required" : "plans_unavailable",
@@ -634,7 +634,7 @@ export const Route = createFileRoute("/api/agent/workspace")({
           if (!(await checkRateLimit(`workspace:message:${key}`, MESSAGE_LIMIT, WINDOW_MS))) {
             return fail("rate_limited", "Too many messages. Try again later.", 429);
           }
-          const locked = await modelProblem(owner, data.model);
+          const locked = await modelProblem(owner, data.model, emailOf(claims));
           if (locked) {
             return fail(
               locked.status === 402 ? "upgrade_required" : "plans_unavailable",

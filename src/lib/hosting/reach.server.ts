@@ -125,7 +125,7 @@ export async function checkReach(
         message:
           !opts.custom && !customDomainsEnabled()
             ? `${host} reaches DevStation but has no HTTPS certificate, and DevStation cannot issue one for new addresses yet. This is on DevStation's side.`
-            : `${host} reaches DevStation, but its HTTPS certificate is not ready yet. New addresses usually get one within a few minutes.`,
+            : `${host} reaches DevStation, but its HTTPS certificate is not ready yet. A new address gets its own certificate, which usually takes a few minutes. The app is already published; refresh once the warning clears.`,
       };
     }
     return {

@@ -352,6 +352,13 @@ export async function reconcileAppHosts(
  * Gives an app its address: takes a place for it, then reconciles. Counts
  * as done when the whole list settled, or at least this app's host is on it.
  */
+/** A wildcard certificate already covers every app hostname, so Netlify must
+ *  not be asked for a new certificate per app (that wait is the certificate
+ *  error a new address shows for a few minutes). */
+export function appsWildcardCert(env: NodeJS.ProcessEnv = process.env): boolean {
+  return /^(1|true|yes|on)$/i.test(String(env.APPS_WILDCARD_CERT ?? "").trim());
+}
+
 export async function addAppHost(
   store: DocStore,
   slug: string,
@@ -359,6 +366,10 @@ export async function addAppHost(
   opts: { fetchImpl?: typeof fetch; env?: NodeJS.ProcessEnv } = {},
 ): Promise<HostResult & { full?: boolean }> {
   const env = opts.env ?? process.env;
+  // The wildcard domain on the Netlify site already routes <slug>.<domain>.
+  // Adding the hostname as its own alias makes Netlify provision a certificate
+  // for that name, which fails until Let's Encrypt finishes.
+  if (appsWildcardCert(env)) return { ok: true };
   const claim = await claimAppHost(store, slug, maxAppAliases(env));
   if (!claim.ok) return { ok: false, full: true, message: claim.message };
   const r = await reconcileAppHosts(store, domain, opts.fetchImpl, env);

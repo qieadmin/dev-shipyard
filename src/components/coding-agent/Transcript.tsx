@@ -41,6 +41,7 @@ import {
   backgroundTasks,
   elapsed,
 } from "@/lib/coding-agent/steps";
+import { fundingNotice, QIE_WALLET_URL } from "@/lib/coding-agent/funding-notice";
 import { splitSuggestions } from "@/lib/coding-agent/suggestions";
 import { cn } from "@/lib/utils";
 import { Markdown } from "./Markdown";
@@ -417,17 +418,38 @@ function WorkRow({ groups, current }: { groups: WorkGroup[]; current?: boolean }
 /** The deployer wallet the agent made, for the person to send funds to. */
 function FundCard({ steps }: { steps: Step[] }) {
   const [copied, setCopied] = useState(false);
-  const address = steps
-    .map((s) => `${s.title} ${s.output ?? ""}`)
-    .join(" ")
-    .match(/0x[0-9a-fA-F]{40}/)?.[0];
-  if (!address) return null;
+  const text = steps.map((s) => `${s.title} ${s.output ?? ""}`).join(" ");
+  const notice = fundingNotice(text);
+  const address = text.match(/0x[0-9a-fA-F]{40}/)?.[0];
+  if (!address || !notice || notice.kind === "funded") return null;
+  const mainnet = notice.kind === "mainnet";
   return (
     <div className="mt-2 rounded-2xl border border-primary/30 bg-primary/5 px-3.5 py-3">
-      <p className="text-[12.5px] font-medium text-foreground">Fund the deployer wallet</p>
+      <p className="text-[12.5px] font-medium text-foreground">
+        {mainnet ? "Fund the deployer wallet with real QIE" : "Fund the deployer wallet"}
+      </p>
       <p className="mt-0.5 text-[11.5px] leading-5 text-muted-foreground">
-        Send test tokens on the network the agent named to this address. It lives in this
-        workspace's sandbox, and its key is never shown.
+        {mainnet ? (
+          <>
+            Send real QIE on QIE Mainnet (chain id 1990) to this address. Test QIE does not count on
+            mainnet. Get real QIE in{" "}
+            <a
+              href={QIE_WALLET_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-primary hover:underline"
+            >
+              QIE Wallet
+            </a>{" "}
+            or from an exchange, then send it here. The key stays in this workspace and is never
+            shown.
+          </>
+        ) : (
+          <>
+            Send test QIE on QIE Testnet to this address. The key stays in this workspace and is
+            never shown.
+          </>
+        )}
       </p>
       <button
         onClick={() => {

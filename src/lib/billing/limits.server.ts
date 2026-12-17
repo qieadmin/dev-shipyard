@@ -1,4 +1,5 @@
 import { insert, remove, rpc, select, update } from "@/lib/db/admin.server";
+import { standardLaunchCreditUsd } from "./launch-credit";
 import { billingConfig } from "./config.server";
 
 // The limits an admin sets on model use (routes/admin.limits.tsx), and the
@@ -90,7 +91,7 @@ const num = (v: number | string | null | undefined): number | null =>
 export function fallbackSettings(): UsageSettings {
   const c = billingConfig();
   return {
-    launchCreditUsd: 5,
+    launchCreditUsd: standardLaunchCreditUsd(process.env),
     launchSlots: 20,
     freeDailyUsd: c.freeDailyUsd ?? 0,
     runLimitUsd: null,

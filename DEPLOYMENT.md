@@ -533,9 +533,12 @@ happens in this one Netlify site; no other server or Netlify site is involved.
   replaced; unpublishing deletes the app's files and keeps only a tombstone
   with the time it was removed.
 - **Addresses**: Netlify routes a hostname to the site only once the site
-  lists it, and a wildcard alias cannot be added. So each app's hostname is
-  added to the site's domain aliases through Netlify's API, which needs
-  **`NETLIFY_SITE_TOKEN`** (a token of the team that owns the site). The apps
+  lists it. Until a wildcard certificate covers the apps domain, each app's
+  hostname is added to the site's domain aliases through Netlify's API, which
+  needs **`NETLIFY_SITE_TOKEN`** (a token of the team that owns the site).
+  Netlify then provisions a certificate for that exact hostname. DNS (a
+  `*` CNAME) is already right, so for a few minutes the new address opens
+  with a certificate error. The publish page says so and checks again. The apps
   that should have an address are kept in one document (`aliases/state` in the
   published-sites store), and every publish or unpublish reconciles Netlify's
   whole list against it, leaving non-app aliases (console, hackathon, ide...)
@@ -558,6 +561,27 @@ happens in this one Netlify site; no other server or Netlify site is involved.
 - **Reserved names**: DevStation's own hosts, sign-in, wallet and QIE product
   names, `admin*`, `www*`, punycode (`xn--`) and anything containing
   "devstation" cannot be published (`src/lib/publish/sites.ts`).
+
+### Owner action: wildcard certificate for published apps
+
+A new app at `<name>.devstation.qie.digital` shows a certificate error for a
+few minutes because Netlify issues a certificate per domain alias, and Let's
+Encrypt takes that long. A wildcard certificate removes the wait.
+
+1. DNS: `*.devstation.qie.digital` is a CNAME to the Netlify site (the same
+   record that already serves the apps).
+2. In the Netlify site, Domain management, add the domain
+   `*.devstation.qie.digital`.
+3. Netlify's automatic certificates do not cover a wildcard on external DNS.
+   Either move the zone to Netlify DNS (Netlify then issues the wildcard
+   certificate) or upload a certificate whose names include
+   `*.devstation.qie.digital`.
+4. Set `APPS_WILDCARD_CERT=true` (Functions scope, or All) and redeploy.
+   DevStation then stops adding each app as its own alias, so Netlify does
+   not start a new certificate for every publish. The wildcard certificate
+   covers the hostname immediately.
+5. Confirm with a new publish: the address should open without a certificate
+   warning. Until step 4, the warning is expected and clears on its own.
 
 ### Owner action: a separate domain for published apps
 

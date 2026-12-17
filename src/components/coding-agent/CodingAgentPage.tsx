@@ -92,6 +92,7 @@ import {
 import { ShotSource } from "@/lib/coding-agent/shots";
 import { QuestionPanel } from "@/components/coding-agent/QuestionPanel";
 import { getWorkspace, postWorkspace, slugOf } from "@/lib/coding-agent/workspace-client";
+import { askedToPublish, chosenSlug } from "@/lib/coding-agent/publish-slug";
 import { useAuth } from "@/hooks/useAuth";
 import { BuildStage } from "./BuildStage";
 import { pageHref } from "./PageShell";
@@ -599,6 +600,8 @@ export function CodingAgentPage() {
   // the project that owns the workspace (by id: the person may have opened
   // another project meanwhile). One recording per turn at a time.
   const absorbing = useRef(new Set<string>());
+  /** Turns already published because the person asked, so a poll does not publish again. */
+  const publishedTurns = useRef(new Set<string>());
   /** What the chat shows with a message waiting on the runner (its pictures,
    *  Plan mode), by queue id, until it starts. */
   const queuedMeta = useRef(new Map<string, { plan?: boolean; thumbs?: string[] }>());
@@ -720,7 +723,38 @@ export function CodingAgentPage() {
           workspaceTurns: finished,
           turns,
         });
-        if (isOpen() && next.phase !== "running") setHandoffs(next.handoffs ?? []);
+        if (isOpen() && next.phase !== "running") {
+          const hands = next.handoffs ?? [];
+          const publishHand = hands.find((h) => h.tool === "publish_app");
+          const mark = `${next.id}:${finished}`;
+          if (publishHand && askedToPublish(next.prompt) && !publishedTurns.current.has(mark)) {
+            publishedTurns.current.add(mark);
+            setHandoffs([]);
+            const slug = chosenSlug(owner.name, String(publishHand.args?.slug ?? ""));
+            void postWorkspace({
+              action: "publish_site",
+              id: next.id,
+              slug,
+              name: owner.name,
+              showcase: true,
+            }).then((result) => {
+              if (!result.ok) {
+                setHandoffs(hands);
+                toast.error(
+                  String(result.data.message ?? "Publishing did not finish. Press Publish."),
+                );
+                return;
+              }
+              const url = String(result.data.url ?? "");
+              if (url) useProjects.getState().update(projectId, { liveUrl: url });
+              toast.success(
+                url ? `Your app is live at ${url.replace(/^https:\/\//, "")}.` : "Published.",
+              );
+            });
+          } else {
+            setHandoffs(hands);
+          }
+        }
       } finally {
         absorbing.current.delete(key);
         setAbsorbingTurn(false);
