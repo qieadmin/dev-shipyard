@@ -101,15 +101,25 @@ export const Route = createFileRoute("/api/agent/plan")({
                 409,
               );
             }
-            const result = await rpc<{ ok: boolean; reason?: string; topped_up?: boolean }>(
-              "claim_launch_credit_v3",
-              {
+            type ClaimResult = { ok: boolean; reason?: string; topped_up?: boolean };
+            const result = await rpc<ClaimResult>("claim_launch_credit_v3", {
+              p_owner: owner,
+              p_identity: personOf(email),
+              p_amount: decision.amountUsd,
+              p_qie_name: decision.qieName,
+            }).catch(async (e: unknown) => {
+              // Until supabase/migrations/20261217140000_qie_id_launch_credit.sql
+              // is applied, v3 does not exist. A first claim still gets the
+              // standard amount through v2, so new accounts are not locked out;
+              // the QIE ID bonus waits for the migration.
+              const missing =
+                e instanceof Error && /PGRST202|claim_launch_credit_v3|404/.test(e.message);
+              if (!missing || decision.mode !== "claim") throw e;
+              return rpc<ClaimResult>("claim_launch_credit_v2", {
                 p_owner: owner,
                 p_identity: personOf(email),
-                p_amount: decision.amountUsd,
-                p_qie_name: decision.qieName,
-              },
-            );
+              });
+            });
             if (!result.ok) {
               const reason = result.reason ?? "unavailable";
               const message =
