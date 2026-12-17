@@ -37,9 +37,12 @@ export interface LedgerEntry {
 
 export interface LedgerDoc {
   entries: LedgerEntry[];
+  /** Wei this payer has committed to each recipient, ever. Entries age out
+   *  of the 24h window; this does not. Decimal strings. */
+  lifetime?: Record<string, string>;
 }
 
-export type ReserveRefusal = "recipient" | "budget" | "full";
+export type ReserveRefusal = "recipient" | "budget" | "full" | "lifetime";
 
 export interface ReserveRequest {
   to: string;
@@ -51,6 +54,9 @@ export interface ReserveRequest {
   floorSpentWei?: bigint;
   /** Recipients other evidence shows were paid in the window. */
   otherRecipients?: ReadonlySet<string>;
+  /** The most this payer may ever send to one recipient. Omit for no
+   *  lifetime cap (the mainnet gas sponsor). */
+  maxPerWalletWei?: bigint;
   now?: number;
   id: string;
 }
@@ -64,6 +70,28 @@ export function spentWei(entries: LedgerEntry[]): bigint {
   return entries.reduce((sum, e) => sum + BigInt(e.wei), 0n);
 }
 
+function lifetimeMap(doc: LedgerDoc | null): Record<string, string> {
+  return { ...(doc?.lifetime ?? {}) };
+}
+
+function addLifetime(
+  map: Record<string, string>,
+  to: string,
+  delta: bigint,
+): Record<string, string> {
+  const next = BigInt(map[to] ?? "0") + delta;
+  const copy = { ...map };
+  if (next <= 0n) delete copy[to];
+  else copy[to] = next.toString();
+  return copy;
+}
+
+/** Wei this payer has already committed to one recipient, including sends
+ *  whose 24h ledger entry has aged out. */
+export function lifetimeWei(doc: LedgerDoc | null, to: string): bigint {
+  return BigInt(doc?.lifetime?.[to.toLowerCase()] ?? "0");
+}
+
 /** Pure: reserve one send against the window, or say why not. */
 export function decideReserve(
   doc: LedgerDoc | null,
@@ -72,6 +100,14 @@ export function decideReserve(
   const now = req.now ?? Date.now();
   const entries = liveEntries(doc, now);
   const to = req.to.toLowerCase();
+  // The lifetime cap is checked first: a wallet that has had its share is
+  // told that, even when today's entry would also refuse it.
+  if (
+    req.maxPerWalletWei !== undefined &&
+    lifetimeWei(doc, to) + req.wei > req.maxPerWalletWei
+  ) {
+    return { doc: null, refused: "lifetime" };
+  }
   if (entries.some((e) => e.to === to) || req.otherRecipients?.has(to)) {
     return { doc: null, refused: "recipient" };
   }
@@ -80,12 +116,17 @@ export function decideReserve(
   const floor = req.floorSpentWei ?? 0n;
   const spent = ledgerSpent > floor ? ledgerSpent : floor;
   if (req.wei <= 0n || spent + req.wei > req.budgetWei) return { doc: null, refused: "budget" };
+  const lifetime =
+    req.maxPerWalletWei !== undefined
+      ? addLifetime(lifetimeMap(doc), to, req.wei)
+      : doc?.lifetime;
   return {
     doc: {
       entries: [
         ...entries,
         { id: req.id, at: now, to, wei: req.wei.toString(), state: "reserved" },
       ],
+      ...(lifetime ? { lifetime } : {}),
     },
     refused: null,
   };
@@ -101,11 +142,18 @@ export function settle(
   now = Date.now(),
 ): LedgerDoc {
   const entries = liveEntries(doc, now);
-  if (outcome === "released") return { entries: entries.filter((e) => e.id !== id) };
+  // The lifetime map exists only for the testnet drip. The mainnet gas
+  // sponsor never sets one, and settling a send must not add an empty one.
+  let lifetime = doc?.lifetime;
+  if (outcome === "released") {
+    const entry = entries.find((e) => e.id === id);
+    if (entry && lifetime) lifetime = addLifetime(lifetime, entry.to, -BigInt(entry.wei));
+    const kept = entries.filter((e) => e.id !== id);
+    return lifetime ? { entries: kept, lifetime } : { entries: kept };
+  }
   const state = outcome.pending ? "reserved" : "sent";
-  return {
-    entries: entries.map((e) => (e.id === id ? { ...e, state, hash: outcome.hash } : e)),
-  };
+  const next = entries.map((e) => (e.id === id ? { ...e, state, hash: outcome.hash } : e));
+  return lifetime ? { entries: next, lifetime } : { entries: next };
 }
 
 export type ReserveResult =

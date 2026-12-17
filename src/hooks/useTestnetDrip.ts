@@ -9,11 +9,12 @@ import { qieTestnet, QIE_FAUCET_URL } from "@/lib/chains";
 
 // Asking for test QIE on QIE Testnet, for whichever wallet is connected.
 // Offered only while the wallet holds less than the server would top up
-// (half a test QIE), so it never offers what the server will refuse. The
+// (half of one 0.5 drip, so 0.25 test QIE), so it never offers what the
+// server will refuse. The
 // DevStation wallet signs the request itself; an external wallet shows its
 // own signature prompt (a signature, not a transaction: it costs nothing).
 
-const SHOW_BELOW = parseEther("0.5");
+const SHOW_BELOW = parseEther("0.25");
 
 export function useTestnetDrip() {
   const { address, connector } = useAccount();

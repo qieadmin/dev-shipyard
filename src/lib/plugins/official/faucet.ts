@@ -3,7 +3,7 @@ import { QIE_FAUCET_URL } from "@/lib/chains";
 import { panelHtml } from "./shell";
 
 // Test QIE for QIE Testnet: DevStation's drip (for a wallet that has less
-// than half a test QIE; the amount is whatever the drip reports sending,
+// than half a drip (0.25 test QIE); the amount is whatever the drip reports sending,
 // which is 2 when QIE's own faucet answers it) and QIE's faucet page.
 
 const CSS = String.raw`
@@ -96,7 +96,7 @@ const PANEL = panelHtml({
   <div class="facts">
     <div class="fact"><i data-icon="drop"></i><b>Free</b><span>test QIE for gas</span></div>
     <div class="fact"><i data-icon="clock"></i><b>Once a day</b><span>per wallet</span></div>
-    <div class="fact"><i data-icon="wallet"></i><b>Under 0.5 QIE</b><span>for wallets running low</span></div>
+    <div class="fact"><i data-icon="wallet"></i><b>Under 0.25 QIE</b><span>for wallets running low</span></div>
   </div>
   <div class="card tight flat more">
     <span class="grow small"><b>Need more?</b> <span class="muted">QIE's own faucet gives 2 test QIE per wallet per day.</span></span>
@@ -105,7 +105,7 @@ const PANEL = panelHtml({
 </main>
 `,
   script: String.raw`
-var TESTNET = 1983, ENOUGH = 0.5, DAY = 86400000;
+var TESTNET = 1983, ENOUGH = 0.25, DAY = 86400000;
 var cooldownUntil = 0, dripping = false, lastBalance = null, ticker = null, lastHash = null;
 async function balance(who) {
   var b = await DevStation.balance({ chainId: TESTNET, address: who });
