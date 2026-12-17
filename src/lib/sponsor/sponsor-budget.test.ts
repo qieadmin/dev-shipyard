@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { sponsorDailyBudget } from "./wallet.server";
+import { sponsorDailyBudget } from "./budget";
 
 describe("mainnet sponsor daily cap", () => {
   it("defaults to 5 and does not turn the cap off for a bad value", () => {

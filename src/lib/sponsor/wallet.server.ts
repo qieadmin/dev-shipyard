@@ -1,6 +1,7 @@
 import { createPublicClient, createWalletClient, type Chain } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { qieMainnet, rpcTransport } from "@/lib/chains";
+import { sponsorDailyBudget } from "./budget";
 
 // Server-only sponsor wallets, one per eligible mainnet. Each tops up a
 // requester's OWN wallet with just enough native gas token to cover a deploy
@@ -33,16 +34,6 @@ export interface SponsorConfig {
   privateKey: `0x${string}` | null;
   /** Rolling 24h spend ceiling, in whole native tokens. Sponsorship stops at 90% of this. */
   dailyBudgetNative: number;
-}
-
-/** Whole native tokens per rolling 24 hours. A blank or non-numeric value
- *  stays at 5, so a bad setting cannot turn the cap off. Zero refuses every
- *  top-up. Mainnet sponsorship always has this ceiling. */
-export function sponsorDailyBudget(raw: string | undefined, fallback = 5): number {
-  if (raw === undefined || raw.trim() === "") return fallback;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 0) return fallback;
-  return n;
 }
 
 function readConfig(chainId: number): SponsorConfig {
