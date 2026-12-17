@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { accessOf } from "@/lib/db/access.server";
 import { dbConfigured, rpc } from "@/lib/db/admin.server";
-import { fail, requestOwner } from "@/lib/db/request.server";
+import { fail, requestEmail, requestOwner } from "@/lib/db/request.server";
+import { qieIdForEmail } from "@/lib/billing/qie-id-credit.server";
+import {
+  QIE_ID_SITE,
+  QIE_ID_UPSELL,
+  qieIdLaunchCreditUsd,
+  standardLaunchCreditUsd,
+} from "@/lib/billing/launch-credit";
 import { checkRateLimit } from "@/lib/rateLimit.server";
 
 // The signed-in account's credit and usage (routes/credits.tsx): the balance
@@ -20,10 +27,33 @@ export const Route = createFileRoute("/api/agent/credits")({
         const asked = Number(new URL(request.url).searchParams.get("days"));
         const days = [7, 30, 90].includes(asked) ? asked : 30;
         try {
-          const [access, usage] = await Promise.all([
+          const [base, usage, qie] = await Promise.all([
             accessOf(owner),
             rpc<Record<string, unknown>>("account_usage", { p_owner: owner, p_days: days }),
+            qieIdForEmail(requestEmail(request)).catch(() => ({
+              wallet: null,
+              name: null,
+              unknown: true,
+            })),
           ]);
+          // The same QIE ID fields as /api/agent/plan, so the credits page can
+          // show the QIE ID launch credit and the upsell.
+          const standardUsd = standardLaunchCreditUsd(process.env, base.launchCreditUsd);
+          const holderUsd = qieIdLaunchCreditUsd(process.env, standardUsd);
+          const access = {
+            ...base,
+            launchCreditUsd: qie.name ? holderUsd : standardUsd,
+            qieId: {
+              holder: !!qie.name,
+              name: qie.name,
+              unknown: qie.unknown,
+              walletLinked: !!qie.wallet,
+              standardUsd,
+              holderUsd,
+              upsell: QIE_ID_UPSELL,
+              upsellUrl: QIE_ID_SITE,
+            },
+          };
           return Response.json(
             { ok: true, access, usage },
             { headers: { "cache-control": "no-store" } },
