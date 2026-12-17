@@ -312,6 +312,8 @@ export function CodingAgentPage() {
   // project: browser storage would fill up, and the next poll fetches them.
   const [assets, setAssets] = useState<Record<string, string>>({});
   const [input, setInput] = useState("");
+  // An idea handed over from the homepage in ?prompt=, until it is placed.
+  const askedPrompt = useRef<string | null>(null);
   const [sending, setSending] = useState(false);
   const [tab, setTab] = useState<View>("preview");
   const [starter, setStarter] = useState<Starter>({ kind: "blank" });
@@ -448,6 +450,25 @@ export function CodingAgentPage() {
     // ?tab=templates (the sidebar's link from another page) opens on them.
     if (new URLSearchParams(window.location.search).get("tab") === "templates") {
       setHomeTab("templates");
+    }
+    // ?prompt=<text> (the homepage's "Build my app" box and idea cards) fills
+    // the prompt box with that idea. It is only filled in, never sent, so the
+    // person can edit it and press send themselves. The text is then taken
+    // out of the address so a refresh does not overwrite later edits.
+    {
+      const params = new URLSearchParams(window.location.search);
+      const asked = params.get("prompt");
+      if (asked && asked.trim()) {
+        askedPrompt.current = asked.trim().slice(0, 4000);
+        setInput(askedPrompt.current);
+        params.delete("prompt");
+        const qs = params.toString();
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`,
+        );
+      }
     }
     const onBack = () => useProjects.setState({ activeId: projectInAddress() });
     window.addEventListener("popstate", onBack);
@@ -588,6 +609,12 @@ export function CodingAgentPage() {
     setOpenFile(null);
     // What was typed and attached belongs to the project it was typed in.
     setInput("");
+    // ...unless the homepage handed an idea over (?prompt=), which arrives
+    // before this reset runs on the first render.
+    if (askedPrompt.current) {
+      setInput(askedPrompt.current);
+      askedPrompt.current = null;
+    }
     setPictures([]);
     setAbsorbingTurn(false);
     previewSeen.current = "";

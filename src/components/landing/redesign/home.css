@@ -1,0 +1,301 @@
+/* Homepage redesign (redesign/landing-why-dapp). Every rule is scoped to
+   .ds-home, so the console, the agent and the IDE keep their own tokens. */
+.ds-home {
+  --h-bg: #0b0720;
+  --h-bg-2: #120c2e;
+  --h-card: rgba(255, 255, 255, 0.045);
+  --h-card-hover: rgba(255, 255, 255, 0.075);
+  --h-line: rgba(255, 255, 255, 0.1);
+  --h-line-strong: rgba(190, 160, 255, 0.32);
+  --h-text: #f5f2ff;
+  --h-muted: #cfc7e6;
+  --h-faint: #a99fc8;
+  --h-purple: #6f4bb8;
+  --h-purple-2: #7d55c7;
+  --h-brand-purple: #7841c2;
+  --h-brand-pink: #d5268a;
+  --h-lilac: #b9a6ee;
+  --h-pink: #e58cc8;
+  background: var(--h-bg);
+  color: var(--h-text);
+  color-scheme: dark;
+  font-feature-settings: "ss01", "cv11";
+}
+.ds-home ::selection {
+  background: rgba(213, 38, 138, 0.45);
+}
+.ds-home :focus-visible {
+  outline: 2px solid var(--h-lilac);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.ds-home .h-muted {
+  color: var(--h-muted);
+}
+.ds-home .h-faint {
+  color: var(--h-faint);
+}
+.ds-home .h-lilac {
+  color: var(--h-lilac);
+}
+
+/* Background: glow orbs and a faint grid fading out below the hero. */
+.ds-home .h-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.ds-home .h-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(185, 166, 238, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(185, 166, 238, 0.07) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+  animation: h-grid-drift 40s linear infinite;
+}
+.ds-home .h-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.55;
+}
+.ds-home .h-orb-a {
+  width: 620px;
+  height: 620px;
+  left: -160px;
+  top: -220px;
+  background: radial-gradient(circle, #7841c2 0%, transparent 70%);
+  animation: h-float-a 22s ease-in-out infinite;
+}
+.ds-home .h-orb-b {
+  width: 560px;
+  height: 560px;
+  right: -180px;
+  top: -120px;
+  background: radial-gradient(circle, #d5268a 0%, transparent 70%);
+  opacity: 0.38;
+  animation: h-float-b 26s ease-in-out infinite;
+}
+.ds-home .h-orb-c {
+  width: 520px;
+  height: 520px;
+  left: 35%;
+  top: 260px;
+  background: radial-gradient(circle, #3b2a8f 0%, transparent 70%);
+  opacity: 0.5;
+}
+@keyframes h-grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 56px 56px;
+  }
+}
+@keyframes h-float-a {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(60px, 40px);
+  }
+}
+@keyframes h-float-b {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-50px, 50px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-home .h-grid,
+  .ds-home .h-orb {
+    animation: none !important;
+  }
+  .ds-home * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.ds-home .h-glass {
+  background: var(--h-card);
+  border: 1px solid var(--h-line);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 18px;
+}
+.ds-home .h-glass-hover {
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+.ds-home .h-glass-hover:hover {
+  background: var(--h-card-hover);
+  border-color: var(--h-line-strong);
+  transform: translateY(-2px);
+}
+
+.ds-home .h-gradient-text {
+  background: linear-gradient(90deg, #ffffff 0%, #d9c9ff 45%, #f0a3d6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ds-home .h-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--h-lilac);
+}
+
+/* Prompt box */
+.ds-home .h-prompt {
+  position: relative;
+  border-radius: 22px;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(120, 65, 194, 0.9),
+    rgba(213, 38, 138, 0.55) 55%,
+    rgba(120, 65, 194, 0.7)
+  );
+  box-shadow:
+    0 30px 80px -30px rgba(120, 65, 194, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+.ds-home .h-prompt-inner {
+  border-radius: 21px;
+  background: rgba(16, 11, 40, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.ds-home .h-textarea {
+  color: var(--h-text);
+  caret-color: var(--h-pink);
+}
+.ds-home .h-textarea::placeholder {
+  color: #a99fc8;
+  opacity: 1;
+}
+
+.ds-home .h-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--h-purple);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 12px;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s;
+  box-shadow:
+    0 8px 24px -10px rgba(111, 75, 184, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.ds-home .h-btn:hover {
+  background: var(--h-purple-2);
+  transform: translateY(-1px);
+}
+.ds-home .h-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--h-line-strong);
+  color: var(--h-text);
+  border-radius: 12px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.03);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.ds-home .h-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ds-home .h-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--h-line);
+  background: var(--h-card);
+  color: var(--h-text);
+  border-radius: 12px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+  text-align: left;
+}
+.ds-home .h-chip:hover {
+  background: var(--h-card-hover);
+  border-color: var(--h-line-strong);
+}
+.ds-home .h-chip[aria-pressed="true"] {
+  border-color: var(--h-lilac);
+  background: rgba(111, 75, 184, 0.25);
+}
+
+.ds-home .h-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(120, 65, 194, 0.35), rgba(213, 38, 138, 0.22));
+  border: 1px solid rgba(190, 160, 255, 0.22);
+  color: #dccfff;
+}
+.ds-home .h-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  color: #f3d3e8;
+  background: rgba(213, 38, 138, 0.16);
+  border: 1px solid rgba(229, 140, 200, 0.35);
+}
+.ds-home .h-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  color: #dccfff;
+  background: rgba(111, 75, 184, 0.22);
+  border: 1px solid rgba(185, 166, 238, 0.35);
+}
+.ds-home .h-section-line {
+  border-top: 1px solid var(--h-line);
+}
+.ds-home .h-step-num {
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, #b9a6ee, #e58cc8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
