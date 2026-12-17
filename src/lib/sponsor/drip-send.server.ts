@@ -1,3 +1,4 @@
+import { formatEther } from "viem";
 import { QIE_FAUCET_URL, qieTestnet } from "@/lib/chains";
 import { claimFromQieFaucet } from "@/lib/sponsor/qie-faucet.server";
 import { checkRateLimit, refundRateLimit } from "@/lib/rateLimit.server";
@@ -154,13 +155,12 @@ export async function dripTestQie(address: string, who: DripRequester): Promise<
 
   if (!clients) return viaQie();
   const { walletClient } = clients;
-  // DevStation's wallet must cover the drip and its gas.
-  const own = await publicClient.getBalance({ address: clients.address }).catch(() => null);
-  if (own !== null && own < cfg.dripWei + FAUCET_GAS_RESERVE) return viaQie();
 
   // Only the decision and the send are serialised (so two requests
   // cannot both pass the budget or both use one nonce); waiting for the
   // block happens after, so one slow block does not queue everyone.
+  // The lifetime cap is decided here, before any fallback to QIE's faucet:
+  // a wallet that has had its 100 test QIE is refused in words, not sent on.
   const ledger = ledgerFor(qieTestnet.id, clients.address);
   const outcome = await serialised(async (): Promise<DripOutcome | `0x${string}` | "qie"> => {
     // The explorer, as a second reading: it can only make the check
@@ -180,8 +180,17 @@ export async function dripTestQie(address: string, who: DripRequester): Promise<
       budgetWei: (cfg.dailyBudgetWei * 9n) / 10n,
       floorSpentWei,
       otherRecipients,
+      maxPerWalletWei: cfg.maxPerWalletWei,
     });
     if (!reserved.ok) {
+      if (reserved.reason === "lifetime") {
+        refund();
+        return failed(
+          "lifetime",
+          `This wallet has already received ${formatEther(cfg.maxPerWalletWei)} test QIE from DevStation, the most one wallet can have. That total does not reset. DevStation will not send more test QIE to this wallet.`,
+          429,
+        );
+      }
       if (reserved.reason === "recipient") {
         refund();
         return failed(
@@ -192,6 +201,13 @@ export async function dripTestQie(address: string, who: DripRequester): Promise<
       }
       // Over DevStation's budget, or its ledger cannot be read: QIE's
       // faucet instead (which has its own quota, failing closed).
+      return "qie";
+    }
+    // DevStation's wallet must cover the drip and its gas. The reservation
+    // is given back, so a low balance does not count toward the lifetime cap.
+    const own = await publicClient.getBalance({ address: clients.address }).catch(() => null);
+    if (own !== null && own < cfg.dripWei + FAUCET_GAS_RESERVE) {
+      await ledger.release(reserved.id);
       return "qie";
     }
     try {

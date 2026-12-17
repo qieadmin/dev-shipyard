@@ -27,10 +27,11 @@ function Wallets() {
           </>,
           <>
             <strong className="text-foreground">Free test QIE</strong>: on QIE Testnet, any
-            connected wallet holding less than half a test QIE gets a{" "}
+            connected wallet holding less than 0.25 test QIE gets a{" "}
             <strong className="text-foreground">Get test QIE</strong> button in the wallet panel, on
-            the start screen and on the approval screen when gas runs short. One per wallet per day;
-            the request is a signature, not a transaction, so it costs nothing.
+            the start screen and on the approval screen when gas runs short. One drip of 0.5 test
+            QIE per wallet per day, up to 100 from DevStation in all; the request is a signature,
+            not a transaction, so it costs nothing.
           </>,
           <>
             <strong className="text-foreground">A DevStation wallet with a password</strong>,

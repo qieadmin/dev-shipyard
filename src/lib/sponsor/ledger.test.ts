@@ -86,6 +86,44 @@ describe("send ledger", () => {
   it("refuses a zero or negative send", () => {
     expect(decideReserve(null, { ...base, to: "0x1", wei: 0n, id: "a" }).refused).toBe("budget");
   });
+
+  it("stops at a lifetime cap after the day's entry has aged out, and only when asked", () => {
+    const cap = { ...base, budgetWei: QIE("1000"), maxPerWalletWei: QIE("100"), to: "0xAbC" };
+    let doc = null;
+    for (let i = 0; i < 100; i++) {
+      const r = decideReserve(doc, { ...cap, wei: QIE("1"), id: `d${i}`, now: base.now + i * DAY });
+      expect(r.refused).toBeNull();
+      doc = r.doc;
+    }
+    // The 24h window holds only the last send; the total is what remains.
+    expect(liveEntries(doc, base.now + 99 * DAY)).toHaveLength(1);
+    const over = decideReserve(doc, {
+      ...cap,
+      wei: QIE("0.5"),
+      id: "over",
+      now: base.now + 100 * DAY,
+    });
+    expect(over.refused).toBe("lifetime");
+    // The mainnet sponsor does not pass a cap, so the same history still pays.
+    expect(
+      decideReserve(doc, {
+        ...base,
+        budgetWei: QIE("1000"),
+        to: "0xabc",
+        wei: QIE("0.5"),
+        id: "open",
+        now: base.now + 100 * DAY,
+      }).refused,
+    ).toBeNull();
+  });
+
+  it("a released reservation does not count toward the lifetime cap", () => {
+    const cap = { ...base, maxPerWalletWei: QIE("1"), to: "0xabc", wei: QIE("1") };
+    const held = decideReserve(null, { ...cap, id: "a" }).doc;
+    expect(decideReserve(held, { ...cap, id: "b", now: base.now + DAY }).refused).toBe("lifetime");
+    const released = settle(held, "a", "released", base.now);
+    expect(decideReserve(released, { ...cap, id: "c" }).refused).toBeNull();
+  });
 });
 
 describe("account allowance", () => {

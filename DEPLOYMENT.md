@@ -349,25 +349,32 @@ around.
 
 ### Free test QIE on request (QIE Testnet)
 
-The "Get 1 test QIE" button (wallet panel, start screen, and the approval
+The "Get test QIE" button (wallet panel, start screen, and the approval
 screen when gas runs short) asks `/api/testnet-drip` for test QIE for the
 connected wallet. Nothing is sent unless someone presses it. QIE's
 own faucet has no public API, so this sends from a DevStation testnet wallet:
 
-| Setting                         | Default | Meaning                              |
-| ------------------------------- | ------- | ------------------------------------ |
-| `TESTNET_FAUCET_PRIVATE_KEY`    | unset   | Key of the funded QIE Testnet wallet |
-| `TESTNET_DRIP_QIE`              | `1`     | Test QIE sent per request            |
-| `TESTNET_DRIP_DAILY_BUDGET_QIE` | `200`   | Rolling 24h ceiling (stops at 90%)   |
+| Setting                           | Default | Meaning                                            |
+| --------------------------------- | ------- | -------------------------------------------------- |
+| `TESTNET_FAUCET_PRIVATE_KEY`      | unset   | Key of the funded QIE Testnet wallet               |
+| `TESTNET_DRIP_QIE`                | `0.5`   | Test QIE sent per wallet per day (decimals allowed)|
+| `TESTNET_DRIP_DAILY_BUDGET_QIE`   | `200`   | Rolling 24h ceiling (stops at 90%)                 |
+| `TESTNET_DRIP_MAX_PER_WALLET_QIE` | `100`   | Lifetime from this faucet, counted in its ledger  |
 
 Each request is signed by the wallet being funded; a wallet that already has
 test QIE gets nothing; there are per-IP and global limits and a shared daily
-quota; and a wallet is funded once per 24h within the rolling budget, both
-kept in the send ledger (below), so they hold across instances. Without the
-key, or when the faucet wallet is low or over budget, the drip asks QIE's own
-faucet API (`https://www.qie.digital/api/faucet`, 2 test QIE per wallet per
-24h) instead, at most once per wallet per day and 60 times a day in all
+quota; and a wallet is funded once per 24h within the rolling budget. The
+lifetime total is kept on the same send ledger, so it still counts after the
+24-hour entries age out, and it holds across instances. A wallet that has
+reached that total is told so in plain words and is not sent on to QIE's
+faucet. Without the key, or when the faucet wallet is low or over today's
+budget, the drip asks QIE's own faucet API
+(`https://www.qie.digital/api/faucet`, 2 test QIE per wallet per 24h) instead,
+at most once per wallet per day and 60 times a day in all
 (`USAGE_CAP_QIEFAUCET_*`).
+
+No database migration: the lifetime total is a field on the existing sponsor
+ledger document. Older documents without it count as zero.
 
 **This is genuinely new infrastructure, not a config toggle to flip lightly.**
 Unlike `PRIVATE_KEY` above (which holds the contracts' privileged roles but

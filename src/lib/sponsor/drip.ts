@@ -1,6 +1,21 @@
 // The testnet drip's signed request: shared by the browser (which signs it)
 // and the server (which verifies it). Pure, so both import it.
 
+import { parseEther } from "viem";
+
+/** A QIE amount from an environment variable. Decimals are kept ("0.5" is
+ *  half a QIE, not zero and not one). Blank, zero, or not a number uses the
+ *  fallback. */
+export function parseQieAmount(raw: string | undefined, fallback: string): bigint {
+  const text = String(raw ?? "").trim();
+  try {
+    const v = parseEther(text || fallback);
+    return v > 0n ? v : parseEther(fallback);
+  } catch {
+    return parseEther(fallback);
+  }
+}
+
 /**
  * The exact message a new wallet signs to ask for test QIE. Names the address
  * and a time, so a signature cannot be replayed for another wallet or reused

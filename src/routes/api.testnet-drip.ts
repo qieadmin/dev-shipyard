@@ -20,12 +20,16 @@ import { issuedAtProblem } from "@/lib/sponsor/request-auth";
 //   - in-memory per-wallet, per-IP and global limits (friction, per instance);
 //   - today's shared quota (records/usage.server), which fails closed;
 //   - nothing for a wallet that already holds enough test QIE;
-//   - the send ledger (sponsor/ledger.server.ts): one drip per wallet per 24h
-//     and a rolling 24h budget stopping at 90%, reserved atomically before
-//     the send, so it holds across instances. The explorer's history is read
-//     too and can only make the check stricter;
-//   - QIE's faucet, when used instead, has its own small quota (one claim per
-//     wallet per day, a low daily total), also failing closed.
+//   - the send ledger (sponsor/ledger.server.ts): one drip per wallet per 24h,
+//     a rolling 24h budget stopping at 90%, and a lifetime total per wallet
+//     (default 100 test QIE) that stays after the 24h entries age out,
+//     reserved atomically before the send, so it holds across instances. The
+//     explorer's history is read too and can only make the check stricter.
+//     A wallet at its lifetime cap is refused in plain words and is not sent
+//     on to QIE's faucet;
+//   - QIE's faucet, when used instead (no key, low balance, or over today's
+//     budget), has its own small quota (one claim per wallet per day, a low
+//     daily total), also failing closed.
 //
 // GET  → { configured, amountQie, faucetPage, faucetAddress, balanceQie }
 //        faucetAddress and its balance are public on chain anyway; shown so

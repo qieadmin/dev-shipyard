@@ -34,6 +34,7 @@ mock.module("@/lib/sponsor/faucet.server", () => ({
     privateKey: configured ? `0x${"1".repeat(64)}` : null,
     dripWei: parseEther("1"),
     dailyBudgetWei: parseEther("10"),
+    maxPerWalletWei: parseEther("100"),
   }),
   faucetClients: () =>
     configured
@@ -269,6 +270,33 @@ describe("testnet drip", () => {
     const again = await ask({ account });
     expect(again.res.status).toBe(429);
     expect(qieAsked).toHaveLength(1);
+  });
+
+  it("a wallet at its lifetime cap is told so and is not sent to QIE's faucet", async () => {
+    const account = privateKeyToAccount(generatePrivateKey());
+    const { docStore } = await import("@/lib/records/doc-store.server");
+    const store = await docStore("sponsor-ledger");
+    expect(store).not.toBeNull();
+    await store!.update(`ledger/1983/${FAUCET.toLowerCase()}`, (current) => {
+      const doc = (current ?? { entries: [] }) as {
+        entries: unknown[];
+        lifetime?: Record<string, string>;
+      };
+      return {
+        ...doc,
+        lifetime: {
+          ...(doc.lifetime ?? {}),
+          [account.address.toLowerCase()]: parseEther("100").toString(),
+        },
+      };
+    });
+    const { res, body } = await ask({ account });
+    expect(res.status).toBe(429);
+    expect(body.reason).toBe("lifetime");
+    expect(String(body.message)).toContain("already received 100 test QIE");
+    expect(String(body.message)).toContain("does not reset");
+    expect(qieAsked).toHaveLength(0);
+    expect(sent).toHaveLength(0);
   });
 
   it("with no faucet wallet configured, sends from QIE's faucet", async () => {
