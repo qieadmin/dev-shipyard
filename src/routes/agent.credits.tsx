@@ -50,6 +50,7 @@ import {
 } from "@/lib/coding-agent/account-client";
 import { useAuth } from "@/hooks/useAuth";
 import { useProjects } from "@/lib/coding-agent/projects";
+import { showFreeQwenLine } from "@/lib/billing/launch-credit";
 import { cn } from "@/lib/utils";
 
 // An account's credit, plan and usage, laid out the way a model provider's
@@ -229,7 +230,12 @@ function CreditsPage() {
           <div>
             <h1 className="text-[20.5px] font-semibold tracking-tight">Credits</h1>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Qwen 3.8 27B is free every day up to an allowance. Everything else is paid from credit
+              {showFreeQwenLine({
+                allowanceUsd: access.freeDailyUsd,
+                unavailable: access.models?.unavailable,
+              })
+                ? "Qwen 3.8 27B is free every day up to an allowance. Everything else is paid from credit"
+                : "Models are paid from credit"}{" "}
               at the model&apos;s own price
               {billing ? ` plus ${Math.round((billing.markup - 1) * 100)}%` : ""}.
             </p>

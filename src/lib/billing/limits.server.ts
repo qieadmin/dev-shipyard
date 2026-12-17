@@ -1,5 +1,5 @@
 import { insert, remove, rpc, select, update } from "@/lib/db/admin.server";
-import { standardLaunchCreditUsd } from "./launch-credit";
+import { launchDailyGrantCap, launchGrantCap, standardLaunchCreditUsd } from "./launch-credit";
 import { billingConfig } from "./config.server";
 
 // The limits an admin sets on model use (routes/admin.limits.tsx), and the
@@ -15,6 +15,8 @@ export interface UsageSettings {
   launchCreditUsd: number;
   /** Accounts that get the launch credit; null for every account. */
   launchSlots: number | null;
+  /** New launch credits allowed per UTC day; null for no daily cap. */
+  launchDailyGrants: number | null;
   /** Free-model cost an account may use a day without credit; 0 for none. */
   freeDailyUsd: number;
   runLimitUsd: number | null;
@@ -62,6 +64,7 @@ export interface UsageState {
 type SettingsRow = {
   launch_credit_usd: number | string;
   launch_slots: number | null;
+  launch_daily_grants?: number | null;
   free_daily_usd: number | string;
   run_limit_usd: number | string | null;
   daily_limit_usd: number | string | null;
@@ -92,7 +95,8 @@ export function fallbackSettings(): UsageSettings {
   const c = billingConfig();
   return {
     launchCreditUsd: standardLaunchCreditUsd(process.env),
-    launchSlots: 20,
+    launchSlots: launchGrantCap(process.env),
+    launchDailyGrants: launchDailyGrantCap(process.env),
     freeDailyUsd: c.freeDailyUsd ?? 0,
     runLimitUsd: null,
     dailyLimitUsd: null,
@@ -105,6 +109,10 @@ export function fallbackSettings(): UsageSettings {
 const fromSettings = (r: SettingsRow): UsageSettings => ({
   launchCreditUsd: Number(r.launch_credit_usd),
   launchSlots: r.launch_slots,
+  launchDailyGrants:
+    r.launch_daily_grants === undefined || r.launch_daily_grants === null
+      ? null
+      : Number(r.launch_daily_grants),
   freeDailyUsd: Number(r.free_daily_usd),
   runLimitUsd: num(r.run_limit_usd),
   dailyLimitUsd: num(r.daily_limit_usd),
@@ -230,6 +238,37 @@ export const turnKey = (workspace: string, started: number) =>
 
 // ------------------------------------------------------------------ admin
 
+/** Write the env caps into the settings row the claim functions read.
+ *  The seeded row is 20 grants in total. An explicit env var wins; otherwise
+ *  a stored 20 (or a missing cap) becomes the new default. The daily column
+ *  arrives with the migration, so a failure there still updates the total. */
+export async function ensureLaunchCaps(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  let current: UsageSettings;
+  try {
+    current = await usageSettings(true);
+  } catch {
+    return;
+  }
+  const slots =
+    env.LAUNCH_CREDIT_MAX_GRANTS !== undefined && env.LAUNCH_CREDIT_MAX_GRANTS.trim() !== ""
+      ? launchGrantCap(env)
+      : current.launchSlots === 20 || current.launchSlots === null
+        ? launchGrantCap(env)
+        : current.launchSlots;
+  const daily =
+    env.LAUNCH_CREDIT_DAILY_GRANTS !== undefined && env.LAUNCH_CREDIT_DAILY_GRANTS.trim() !== ""
+      ? launchDailyGrantCap(env)
+      : (current.launchDailyGrants ?? launchDailyGrantCap(env));
+  if (current.launchSlots === slots && current.launchDailyGrants === daily) return;
+  try {
+    await saveSettings({ launchSlots: slots, launchDailyGrants: daily }, "env");
+  } catch {
+    if (current.launchSlots !== slots) {
+      await saveSettings({ launchSlots: slots }, "env").catch(() => undefined);
+    }
+  }
+}
+
 export async function saveSettings(
   patch: Partial<Omit<UsageSettings, "updatedAt" | "updatedBy">>,
   by: string,
@@ -237,6 +276,7 @@ export async function saveSettings(
   const row: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: by };
   if (patch.launchCreditUsd !== undefined) row.launch_credit_usd = patch.launchCreditUsd;
   if (patch.launchSlots !== undefined) row.launch_slots = patch.launchSlots;
+  if (patch.launchDailyGrants !== undefined) row.launch_daily_grants = patch.launchDailyGrants;
   if (patch.freeDailyUsd !== undefined) row.free_daily_usd = patch.freeDailyUsd;
   if (patch.runLimitUsd !== undefined) row.run_limit_usd = patch.runLimitUsd;
   if (patch.dailyLimitUsd !== undefined) row.daily_limit_usd = patch.dailyLimitUsd;

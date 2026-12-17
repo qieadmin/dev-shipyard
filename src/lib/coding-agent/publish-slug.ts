@@ -63,8 +63,9 @@ const STOP = new Set([
   "before",
 ]);
 
-/** A short subdomain from an app name or a prompt. Never cuts a word. */
-export function shortPublishSlug(source: string): string {
+/** The product words in a prompt: "simple counter app on QIE testnet where…"
+ *  is just "counter". Shared by the publish address and the project name. */
+export function appNameWords(source: string): string[] {
   const words = source
     .toLowerCase()
     .normalize("NFKD")
@@ -79,8 +80,30 @@ export function shortPublishSlug(source: string): string {
     kept.push(word);
     if (kept.length === 3) break;
   }
+  return kept;
+}
+
+const ACRONYM = new Set(["nft", "qie", "qusdc", "api", "url", "dao", "ui"]);
+
+/** A short project title from the same words as the publish slug.
+ *  Only the first sentence counts, and only the first word is capitalised
+ *  (NFT, QIE and the other short names stay as they are written). Empty when
+ *  the prompt names no app, so the caller can use a fallback. */
+export function projectNameFromPrompt(prompt: string): string {
+  const first = prompt.trim().split(/[.!?\n]/)[0] ?? "";
+  return appNameWords(first)
+    .map((word, i) => {
+      if (ACRONYM.has(word)) return word.toUpperCase();
+      if (i === 0) return word.charAt(0).toUpperCase() + word.slice(1);
+      return word;
+    })
+    .join(" ");
+}
+
+/** A short subdomain from an app name or a prompt. Never cuts a word. */
+export function shortPublishSlug(source: string): string {
   let slug = "";
-  for (const word of kept) {
+  for (const word of appNameWords(source)) {
     const next = slug ? `${slug}-${word}` : word;
     if (next.length > 28) break;
     slug = next;

@@ -4,9 +4,22 @@ import {
   askedToPublish,
   chosenSlug,
   configuredAppsDomain,
+  projectNameFromPrompt,
   publishHandoffNote,
   shortPublishSlug,
 } from "./publish-slug";
+
+describe("project names", () => {
+  it("uses the same words as the publish slug", () => {
+    expect(
+      projectNameFromPrompt("Simple counter app on QIE testnet where anyone can press a b"),
+    ).toBe("Counter");
+    expect(shortPublishSlug("Simple counter app on QIE testnet where anyone can press a b")).toBe(
+      "counter",
+    );
+    expect(projectNameFromPrompt("create an NFT gallery")).toBe("NFT gallery");
+  });
+});
 
 describe("short publish slugs", () => {
   it("names the app, not the cut-off prompt", () => {

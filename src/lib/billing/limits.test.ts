@@ -10,6 +10,7 @@ import {
 const settings: UsageSettings = {
   launchCreditUsd: 5,
   launchSlots: 20,
+  launchDailyGrants: null,
   freeDailyUsd: 0,
   runLimitUsd: 2,
   dailyLimitUsd: 5,

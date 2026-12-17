@@ -17,6 +17,7 @@ import { idbAvailable, idbGet, idbSet, idbWorks } from "./idb";
 import { create } from "zustand";
 import { z } from "zod";
 import type { AgentQuestion } from "@/lib/coding-agent/steps";
+import { projectNameFromPrompt } from "@/lib/coding-agent/publish-slug";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -237,20 +238,11 @@ export function defaultName(existing: AppProject[]): string {
   }
 }
 
-/** A project name from the first thing you asked for. "Build a tip jar with a
- *  QIE amount input" becomes "Tip jar with a QIE amount input": far easier to
- *  find later than "Untitled app 3". */
+/** A short project title from the app in the prompt, the same words as the
+ *  publish address. "Simple counter app on QIE testnet where…" is "Counter",
+ *  not the prompt cut off at 60 characters. */
 export function nameFromPrompt(prompt: string): string {
-  // The first line of a pasted brief, not every line run together.
-  const firstLine = prompt.trim().split(/\n/)[0] ?? "";
-  const cleaned = firstLine
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^(please\s+)?(build|create|make|design|generate)\s+(me\s+)?(an?|the)?\s*/i, "");
-  const firstSentence = cleaned.split(/[.!?\n]/)[0].trim();
-  const name = (firstSentence || cleaned).slice(0, 60).trim();
-  if (!name) return "";
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  return projectNameFromPrompt(prompt);
 }
 
 /** Trim and bound a name without silently discarding it. */

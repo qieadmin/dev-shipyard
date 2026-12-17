@@ -6,7 +6,8 @@ pull request on [ethereum/remix-plugins-directory](https://github.com/ethereum/r
 
 | | |
 | --- | --- |
-| Name | QIE |
+| Name | qie |
+| Display name | QIE Blockchain |
 | Owner | QIE Blockchain |
 | Plugin URL | https://devstation.qie.digital/remix-plugin |
 | Profile | https://devstation.qie.digital/remix/profile.json |

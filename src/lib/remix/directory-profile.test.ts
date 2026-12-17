@@ -18,7 +18,7 @@ describe("the Remix directory profile", () => {
     it(`${file} is QIE, on devstation.qie.digital, with Remix's required fields`, () => {
       const profile = read(file);
       for (const key of required) expect(profile[key], key).toBeTruthy();
-      expect(profile.displayName).toBe("QIE");
+      expect(profile.displayName).toBe("QIE Blockchain");
       expect(profile.maintainedBy).toBe("QIE Blockchain");
       expect(String(profile.url)).toBe("https://devstation.qie.digital/remix-plugin");
       expect(String(profile.documentation)).toBe("https://devstation.qie.digital/docs/remix");

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { modelAvailability } from "@/lib/agent/providers";
 import { accessOf } from "@/lib/db/access.server";
-import { usageState } from "@/lib/billing/limits.server";
+import { ensureLaunchCaps, usageState } from "@/lib/billing/limits.server";
 import { qieIdForEmail } from "@/lib/billing/qie-id-credit.server";
 import {
   QIE_ID_SITE,
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/api/agent/plan")({
         const owner = requestOwner(request);
         if (!owner) return fail("no_grant", "Sign in with your email first.", 401);
         try {
+          await ensureLaunchCaps().catch(() => undefined);
           const [access, today, qie] = await Promise.all([
             accessOf(owner),
             // What today used, against the limits shown beside it.
@@ -85,7 +86,9 @@ export const Route = createFileRoute("/api/agent/plan")({
           if (parsed.data.action === "claim") {
             // One per person: plus-addressed or dotted variants of the same
             // Gmail inbox count as one. A .qie name raises the amount, once
-            // per name and once per account.
+            // per name and once per account. The grant caps are written first
+            // so the claim functions, which read the settings row, see them.
+            await ensureLaunchCaps().catch(() => undefined);
             const [current, qie] = await Promise.all([accessOf(owner), qieIdForEmail(email)]);
             const standardUsd = standardLaunchCreditUsd(process.env, current.launchCreditUsd);
             const decision = launchDecision({
@@ -129,7 +132,9 @@ export const Route = createFileRoute("/api/agent/plan")({
                     ? "Launch credit has already been claimed for this email."
                     : reason === "invalid_amount"
                       ? "That launch credit amount is not available."
-                      : "All launch credits have been claimed.";
+                      : reason === "daily_cap"
+                        ? "Today's launch credits have all been claimed. More open tomorrow at 00:00 UTC."
+                        : "All launch credits have been claimed.";
               return fail(reason, message, 409);
             }
           } else {

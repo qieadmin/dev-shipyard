@@ -1,6 +1,6 @@
 {
   "name": "qie",
-  "displayName": "QIE",
+  "displayName": "QIE Blockchain",
   "description": "Deploy and verify on QIE Testnet and Mainnet: MetaMask, QIE Wallet or a free test wallet, with automatic source verification on QIE's explorer.",
   "documentation": "https://devstation.qie.digital/docs/remix",
   "version": "1.0.0",
