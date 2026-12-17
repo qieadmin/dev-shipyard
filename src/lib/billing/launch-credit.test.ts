@@ -7,6 +7,7 @@ import {
   launchDecision,
   launchGrantCap,
   normalizeQieName,
+  resolvedLaunchCaps,
   qieIdLaunchCreditUsd,
   showFreeQwenLine,
   standardLaunchCreditUsd,
@@ -64,11 +65,32 @@ describe("who gets the QIE ID bonus", () => {
 });
 
 describe("how many launch credits can be claimed", () => {
-  it("defaults far above the old 20, and reads the env", () => {
-    expect(launchGrantCap({})).toBe(1000);
+  it("defaults to 300 in all and 20 a day, and reads the env", () => {
+    expect(launchGrantCap({})).toBe(300);
     expect(launchGrantCap({ LAUNCH_CREDIT_MAX_GRANTS: "5000" })).toBe(5000);
-    expect(launchDailyGrantCap({})).toBe(100);
+    expect(launchDailyGrantCap({})).toBe(20);
     expect(launchDailyGrantCap({ LAUNCH_CREDIT_DAILY_GRANTS: "25" })).toBe(25);
+  });
+
+  it("replaces the old defaults and leaves an admin's own number", () => {
+    expect(resolvedLaunchCaps({ launchSlots: 1000, launchDailyGrants: 100 }, {})).toEqual({
+      launchSlots: 300,
+      launchDailyGrants: 20,
+    });
+    expect(resolvedLaunchCaps({ launchSlots: 20, launchDailyGrants: null }, {})).toEqual({
+      launchSlots: 300,
+      launchDailyGrants: 20,
+    });
+    expect(resolvedLaunchCaps({ launchSlots: 500, launchDailyGrants: 40 }, {})).toEqual({
+      launchSlots: 500,
+      launchDailyGrants: 40,
+    });
+    expect(
+      resolvedLaunchCaps(
+        { launchSlots: 1000, launchDailyGrants: 100 },
+        { LAUNCH_CREDIT_MAX_GRANTS: "800", LAUNCH_CREDIT_DAILY_GRANTS: "15" },
+      ),
+    ).toEqual({ launchSlots: 800, launchDailyGrants: 15 });
   });
 });
 

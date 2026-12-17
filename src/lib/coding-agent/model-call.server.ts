@@ -6,6 +6,14 @@ import {
   type ProviderUsage,
 } from "@/lib/agent/providers";
 import { costOfUsage, ratesFor } from "@/lib/agent/pricing";
+import {
+  billedEstimate,
+  capOutputTokens,
+  creditPools,
+  freeRunStopped,
+  freeCreditCaps,
+} from "@/lib/billing/free-credit";
+import { reserveModelCharge, settleModelCharge } from "@/lib/billing/free-credit.server";
 import { isPremiumModel } from "@/lib/coding-agent/models";
 import { accessOf, chargeFor, creditUpsell, NO_LIMITS, type Access } from "@/lib/db/access.server";
 import { limitProblem, turnKey, usageState } from "@/lib/billing/limits.server";
@@ -102,6 +110,9 @@ export interface ModelJob {
   pay: "free" | "credit";
   /** The model_usage row holding this call's charge, if one was written. */
   reserved: number | null;
+  /** Set when the row was written by charge_model_call, which also tracks
+   *  the free-credit hold. Settle must go back through that function. */
+  metered?: boolean;
   turn: string;
   markup: number;
   inputTokens: number;
@@ -129,6 +140,7 @@ export async function prepareModelCall(request: Request): Promise<ModelJob | Res
   // Whether a free call counts against a daily allowance (not for an
   // account with unlimited use, nor when the plan could not be read).
   let allowance = false;
+  let gateAccess: Access | null = null;
   // The run this call belongs to, so its spend can be added up and held
   // to the run limit an admin set.
   const turn = turnKey(pass.workspace, pass.started);
@@ -161,6 +173,7 @@ export async function prepareModelCall(request: Request): Promise<ModelJob | Res
     }
     pay = charge.pay;
     allowance = pay === "free" && !access.unlimited && access.freeDailyUsd !== null;
+    gateAccess = access;
   } else if (premium) {
     return modelFail(402, "Premium models need the database to be set up.");
   }
@@ -200,12 +213,77 @@ export async function prepareModelCall(request: Request): Promise<ModelJob | Res
   };
 
   // A call paid from credit is charged before it starts, at the most it
-  // can cost, and settled to what it did cost when it ends. Calls fired
-  // side by side each see the others' charges, and a call cut off midway
-  // keeps a charge: the provider bills it either way. A free call on a
-  // daily allowance is held the same way (at no charge), so calls fired
-  // side by side cannot all spend the same remaining allowance.
-  if (pay === "credit" || allowance) {
+  // can cost, and settled to what it did cost when it ends. The free portion
+  // (what comes out of launch credit) is held under one database lock with
+  // every other free run, so many runs cannot start past the global cap.
+  // A call cut off midway keeps its charge: the provider bills it either way.
+  // A free call on a daily allowance is held the same way (at no charge).
+  if (pay === "credit") {
+    const rates = ratesFor(chosen.provider.model);
+    const requestedOut = maxTokens ?? PREMIUM_MAX_TOKENS;
+    const billed = Number(billedEstimate(inputTokens, requestedOut, rates, markup).toFixed(6));
+    const floor = Number(billedEstimate(inputTokens, 0, rates, markup).toFixed(6));
+    const held = await reserveModelCharge({
+      owner: job.owner,
+      workspace: job.workspace,
+      model: job.model,
+      premium: job.premium,
+      turn: job.turn,
+      cost: Number((billed / markup).toFixed(6)),
+      billed,
+      floor,
+      inputTokens,
+      outputTokens: requestedOut,
+    });
+    if (!held.ok) {
+      // Until the migration is applied, a call paid entirely from purchased
+      // credit is metered the old way. A free-credit call is refused: it
+      // must not run without the cap.
+      const purchasedOnly = gateAccess ? !creditPools(gateAccess).fromFree : false;
+      if (!(held.missing && purchasedOnly)) return modelFail(held.status, held.message);
+      try {
+        const row = await insertReturning<{ id: number }>("model_usage", {
+          ...usageRow(job),
+          ...chargeRow(job, chosen.provider.model, {
+            inputTokens,
+            outputTokens: requestedOut,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+          }),
+        });
+        job.reserved = row?.id ?? null;
+      } catch {
+        job.reserved = null;
+      }
+      if (job.reserved === null) {
+        return modelFail(503, "This call could not be metered just now. Try again in a moment.");
+      }
+      return job;
+    }
+    job.reserved = held.reserved.id;
+    job.metered = true;
+    if (held.reserved.allowedBilled + 1e-6 < billed) {
+      const fitted = capOutputTokens({
+        inputTokens,
+        requestedOutput: requestedOut,
+        rates,
+        markup,
+        budgetUsd: held.reserved.allowedBilled,
+      });
+      if (fitted === null || fitted < 1) {
+        await settleModelCharge({
+          id: held.reserved.id,
+          cost: 0,
+          billed: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+        }).catch(() => undefined);
+        job.reserved = null;
+        return modelFail(402, freeRunStopped(freeCreditCaps().runUsd));
+      }
+      job.maxTokens = fitted;
+    }
+  } else if (allowance) {
     try {
       const held = await insertReturning<{ id: number }>("model_usage", {
         ...usageRow(job),
@@ -219,11 +297,6 @@ export async function prepareModelCall(request: Request): Promise<ModelJob | Res
       job.reserved = held?.id ?? null;
     } catch {
       job.reserved = null;
-    }
-    // A free call is not refused for want of a reservation: it is
-    // recorded when it ends, as before.
-    if (job.reserved === null && pay === "credit") {
-      return modelFail(503, "This call could not be metered just now. Try again in a moment.");
     }
   }
   return job;
@@ -260,8 +333,19 @@ export async function settleModelCall(job: ModelJob, usage: ProviderUsage): Prom
   const providerModel = "problem" in chosen ? job.model : chosen.provider.model;
   try {
     const row = chargeRow(job, providerModel, usage);
-    if (job.reserved !== null) await update("model_usage", `id=eq.${job.reserved}`, row);
-    else await insert("model_usage", { ...usageRow(job), ...row });
+    if (job.metered && job.reserved !== null) {
+      await settleModelCharge({
+        id: job.reserved,
+        cost: row.cost_usd,
+        billed: row.billed_usd,
+        inputTokens: row.input_tokens,
+        outputTokens: row.output_tokens,
+      });
+    } else if (job.reserved !== null) {
+      await update("model_usage", `id=eq.${job.reserved}`, row);
+    } else {
+      await insert("model_usage", { ...usageRow(job), ...row });
+    }
   } catch (error) {
     // A reservation that cannot be settled stays at its full size: the
     // account is overcharged for one call, never undercharged.

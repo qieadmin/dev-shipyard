@@ -35,13 +35,23 @@ export interface SponsorConfig {
   dailyBudgetNative: number;
 }
 
+/** Whole native tokens per rolling 24 hours. A blank or non-numeric value
+ *  stays at 5, so a bad setting cannot turn the cap off. Zero refuses every
+ *  top-up. Mainnet sponsorship always has this ceiling. */
+export function sponsorDailyBudget(raw: string | undefined, fallback = 5): number {
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return n;
+}
+
 function readConfig(chainId: number): SponsorConfig {
   const entry = SPONSOR_CHAINS[chainId];
   if (!entry) return { privateKey: null, dailyBudgetNative: 0 };
   const pk = process.env[entry.keyEnv];
   return {
     privateKey: pk && PK_RE.test(pk) ? (pk as `0x${string}`) : null,
-    dailyBudgetNative: Number(process.env[entry.budgetEnv] || "5"),
+    dailyBudgetNative: sponsorDailyBudget(process.env[entry.budgetEnv]),
   };
 }
 

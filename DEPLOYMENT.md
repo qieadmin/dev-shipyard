@@ -627,6 +627,36 @@ daily scheduled sweep. roots.devstation.online redirects to it once that
 domain is an alias of this site. Everything, including what has not been
 tested live, is in [docs/integration/ROOTS.md](docs/integration/ROOTS.md).
 
+### Free launch credit
+
+Launch credit is money DevStation gives away. Purchased credit (a top-up, the
+credit included with Pro) is spent first and is not part of this cap. What is
+charged against launch credit, across every account, cannot pass:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `FREE_CREDIT_GLOBAL_DAILY_USD` | `50` | UTC day |
+| `FREE_CREDIT_GLOBAL_MONTHLY_USD` | `600` | Calendar month |
+| `FREE_RUN_MAX_USD` | `2` | One free run. The run stops when it hits this. |
+| `LAUNCH_CREDIT_MAX_GRANTS` | `300` | Accounts that may ever claim launch credit |
+| `LAUNCH_CREDIT_DAILY_GRANTS` | `20` | New claims per UTC day |
+
+A run that would be paid from launch credit is refused before it starts once
+either global cap is reached: "Free builds are paused until tomorrow. Top up
+credit to continue." (or until next month, when the month is the one that is
+full). A run paid from purchased credit is not affected. The check is one
+database lock (`begin_free_run` / `charge_model_call` in
+`supabase/migrations/20261217160000_free_credit_caps.sql`), so concurrent
+starts cannot all pass a cap that only one of them fits in. Today's and this
+month's free spend are on `/agent/admin/limits`.
+
+Apply that migration. It also moves a stored grant cap of 1000 to 300 and a
+stored daily grant cap of 100 to 20. Any other number saved by an admin is
+left alone. No other database change is required for the sponsor cap below:
+mainnet gas sponsorship already stops at `SPONSOR_DAILY_BUDGET_QIE` (default
+5) per rolling 24 hours. A blank or non-numeric value stays at 5, so a bad
+setting cannot turn that cap off.
+
 ## Running on another domain
 
 Nothing in the code names a domain: every link, check and address comes from

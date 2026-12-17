@@ -58,8 +58,18 @@ interface Account {
   limits: OwnLimits | null;
 }
 
+interface FreeSpend {
+  dayUsd: number;
+  monthUsd: number;
+  dayHeldUsd: number;
+  monthHeldUsd: number;
+  ready: boolean;
+  caps: { dailyUsd: number; monthlyUsd: number; runUsd: number };
+}
+
 interface Payload {
   settings: Settings;
+  freeSpend?: FreeSpend;
   accounts: Account[];
 }
 
@@ -163,6 +173,7 @@ function LimitsAdmin() {
               admin-granted accounts follow only the limits you set for them by name.
             </p>
           </div>
+          {data.freeSpend && <FreeSpendCard spend={data.freeSpend} />}
           <SettingsCard
             settings={data.settings}
             claimed={data.accounts.filter((a) => a.credit > 0).length}
@@ -250,6 +261,41 @@ function Field({
 }
 
 const asText = (n: number | null) => (n === null ? "" : String(n));
+
+function FreeSpendCard({ spend }: { spend: FreeSpend }) {
+  const line = (label: string, spent: number, cap: number, held: number) => (
+    <div>
+      <p className="text-[12.5px] text-muted-foreground">{label}</p>
+      <p className="mt-1 text-[18px] font-semibold tabular-nums tracking-tight">
+        {usd(spent)}{" "}
+        <span className="text-[13px] font-medium text-muted-foreground">of {usd(cap)}</span>
+      </p>
+      {held > 0.005 && (
+        <p className="mt-0.5 text-[12px] text-meta">{usd(held)} held by runs still going</p>
+      )}
+    </div>
+  );
+  return (
+    <Card
+      title="Free launch credit"
+      note={spend.ready ? undefined : "Spend shows once the free-credit migration is applied"}
+    >
+      <div className="grid gap-5 sm:grid-cols-3">
+        {line("Today (UTC)", spend.dayUsd, spend.caps.dailyUsd, spend.dayHeldUsd)}
+        {line("This month", spend.monthUsd, spend.caps.monthlyUsd, spend.monthHeldUsd)}
+        <div>
+          <p className="text-[12.5px] text-muted-foreground">One free run</p>
+          <p className="mt-1 text-[18px] font-semibold tabular-nums tracking-tight">
+            {usd(spend.caps.runUsd)}
+          </p>
+          <p className="mt-0.5 text-[12px] text-meta">
+            Stops there. Purchased credit is not capped.
+          </p>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 function SettingsCard({
   settings,
