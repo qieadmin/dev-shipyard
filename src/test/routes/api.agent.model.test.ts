@@ -134,6 +134,21 @@ describe("/api/model, premium metering", () => {
           writes.push({ method: req.method, path: url.pathname + url.search, body });
           return Response.json(req.method === "POST" ? [{ id: 7 }] : [{ id: 7 }]);
         }
+        // A credit call is reserved and settled through the free-credit
+        // functions. This stand-in allows the whole charge (purchased credit).
+        if (url.pathname.endsWith("/rpc/charge_model_call")) {
+          writes.push({ method: "POST", path: url.pathname, body });
+          return Response.json({
+            ok: true,
+            id: 7,
+            free: 0,
+            allowed: body.p_billed,
+          });
+        }
+        if (url.pathname.endsWith("/rpc/settle_model_call")) {
+          writes.push({ method: "POST", path: url.pathname, body });
+          return Response.json(null);
+        }
         return Response.json({});
       },
     });
@@ -186,16 +201,15 @@ describe("/api/model, premium metering", () => {
     const res = await call(mintTurnPass({ owner: "0xp1", workspace: "w", model: "opus-5.5" }));
     expect(res.status).toBe(200);
     expect((await res.text()).includes('"r"')).toBe(true);
-    const [reserve, settle] = writes;
-    expect(reserve.method).toBe("POST");
-    expect(reserve.body.premium).toBe(true);
-    expect(reserve.body.output_tokens).toBe(32_000);
-    expect(settle.method).toBe("PATCH");
-    expect(settle.path).toContain("id=eq.7");
-    expect(settle.body.output_tokens).toBe(100);
-    expect(Number(settle.body.cost_usd)).toBeLessThan(Number(reserve.body.cost_usd));
+    const reserve = writes.find((w) => w.path.endsWith("/rpc/charge_model_call"));
+    const settle = writes.find((w) => w.path.endsWith("/rpc/settle_model_call"));
+    expect(reserve?.body.p_premium).toBe(true);
+    expect(reserve?.body.p_output).toBe(32_000);
+    expect(settle?.body.p_id).toBe(7);
+    expect(settle?.body.p_output).toBe(100);
+    expect(Number(settle?.body.p_cost)).toBeLessThan(Number(reserve?.body.p_cost));
     // Charged at the model's price plus the margin (1.25 by default).
-    expect(Number(settle.body.billed_usd)).toBeCloseTo(Number(settle.body.cost_usd) * 1.25, 6);
+    expect(Number(settle?.body.p_billed)).toBeCloseTo(Number(settle?.body.p_cost) * 1.25, 6);
   });
 
   it("keeps a charge on a call cut off midway", async () => {
@@ -225,8 +239,8 @@ describe("/api/model, premium metering", () => {
     while (!(await reader.read()).done) {
       /* drain until the proxy closes */
     }
-    const settle = writes.find((w) => w.method === "PATCH");
-    expect(settle?.body.output_tokens).toBe(100);
-    expect(Number(settle?.body.cost_usd)).toBeGreaterThan(0);
+    const settle = writes.find((w) => w.path.endsWith("/rpc/settle_model_call"));
+    expect(settle?.body.p_output).toBe(100);
+    expect(Number(settle?.body.p_cost)).toBeGreaterThan(0);
   });
 });

@@ -1,6 +1,7 @@
 import { createPublicClient, createWalletClient, type Chain } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { qieMainnet, rpcTransport } from "@/lib/chains";
+import { sponsorDailyBudget } from "./budget";
 
 // Server-only sponsor wallets, one per eligible mainnet. Each tops up a
 // requester's OWN wallet with just enough native gas token to cover a deploy
@@ -41,7 +42,7 @@ function readConfig(chainId: number): SponsorConfig {
   const pk = process.env[entry.keyEnv];
   return {
     privateKey: pk && PK_RE.test(pk) ? (pk as `0x${string}`) : null,
-    dailyBudgetNative: Number(process.env[entry.budgetEnv] || "5"),
+    dailyBudgetNative: sponsorDailyBudget(process.env[entry.budgetEnv]),
   };
 }
 

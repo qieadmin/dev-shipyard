@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { dbConfigured, insert, rpc } from "@/lib/db/admin.server";
 import { fail, isAdmin, requestOwner } from "@/lib/db/request.server";
+import { freeSpendView } from "@/lib/billing/free-credit.server";
 import {
   allAccountLimits,
   clearAccountLimits,
@@ -79,15 +80,17 @@ const NOT_SET_UP = [
 ] as const;
 
 async function overview() {
-  const [settings, rows, limits] = await Promise.all([
+  const [settings, rows, limits, freeSpend] = await Promise.all([
     usageSettings(true),
     rpc<OverviewRow[]>("admin_usage_overview"),
     allAccountLimits(),
+    freeSpendView(),
   ]);
   const own = new Map(limits.map((l) => [l.owner, l]));
   return {
     ok: true,
     settings,
+    freeSpend,
     accounts: rows.map((r) => {
       const credit = Number(r.credit);
       const spent = Number(r.spent);

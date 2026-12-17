@@ -5,6 +5,7 @@
 // so the two never make two rows. Spend is NOT taken from here: it is metered
 // per model call where the keys are (routes/api.model.ts → model_usage).
 
+import { releaseFreeRun } from "@/lib/billing/free-credit.server";
 import { isPremiumModel } from "@/lib/coding-agent/models";
 import { dbConfigured, insert } from "./admin.server";
 
@@ -48,6 +49,7 @@ export async function recordTurnRow(row: TurnRow): Promise<void> {
     );
     recorded.add(key);
     if (recorded.size > 5000) recorded.clear();
+    await releaseFreeRun(row.owner, row.workspace);
   } catch {
     // The report or the next poll writes it.
   }

@@ -18,6 +18,7 @@ import {
   usageState,
   type Limits,
 } from "@/lib/billing/limits.server";
+import { beginFreeRunFor } from "@/lib/billing/free-credit.server";
 import { creditUpsellLink, QIE_ID_UPSELL } from "@/lib/billing/launch-credit";
 import { qieIdForEmail } from "@/lib/billing/qie-id-credit.server";
 import { dbConfigured, rpc } from "./admin.server";
@@ -201,6 +202,13 @@ export async function modelProblem(
   const charge = chargeFor(access, model);
   if ("refused" in charge) {
     return { status: 402, message: await creditUpsell(charge.refused, email) };
+  }
+  // A run paid from launch credit is refused here, before the sandbox starts,
+  // when today's or this month's free spend is already at the cap. Purchased
+  // credit does not come through here.
+  if (charge.pay === "credit") {
+    const gate = await beginFreeRunFor(owner, access);
+    if (!gate.ok) return { status: gate.status, message: gate.message };
   }
   // The limits an admin set: checked as the message is sent, so a person
   // over a limit hears it now rather than from a run that stops at once.

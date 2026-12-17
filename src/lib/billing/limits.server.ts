@@ -1,5 +1,10 @@
 import { insert, remove, rpc, select, update } from "@/lib/db/admin.server";
-import { launchDailyGrantCap, launchGrantCap, standardLaunchCreditUsd } from "./launch-credit";
+import {
+  launchDailyGrantCap,
+  launchGrantCap,
+  resolvedLaunchCaps,
+  standardLaunchCreditUsd,
+} from "./launch-credit";
 import { billingConfig } from "./config.server";
 
 // The limits an admin sets on model use (routes/admin.limits.tsx), and the
@@ -239,9 +244,9 @@ export const turnKey = (workspace: string, started: number) =>
 // ------------------------------------------------------------------ admin
 
 /** Write the env caps into the settings row the claim functions read.
- *  The seeded row is 20 grants in total. An explicit env var wins; otherwise
- *  a stored 20 (or a missing cap) becomes the new default. The daily column
- *  arrives with the migration, so a failure there still updates the total. */
+ *  An explicit env var wins. A stored 20 or 1000 (the old defaults) becomes
+ *  300, and a stored daily 100 becomes 20. The daily column arrives with a
+ *  migration, so a failure there still updates the total. */
 export async function ensureLaunchCaps(env: NodeJS.ProcessEnv = process.env): Promise<void> {
   let current: UsageSettings;
   try {
@@ -249,16 +254,7 @@ export async function ensureLaunchCaps(env: NodeJS.ProcessEnv = process.env): Pr
   } catch {
     return;
   }
-  const slots =
-    env.LAUNCH_CREDIT_MAX_GRANTS !== undefined && env.LAUNCH_CREDIT_MAX_GRANTS.trim() !== ""
-      ? launchGrantCap(env)
-      : current.launchSlots === 20 || current.launchSlots === null
-        ? launchGrantCap(env)
-        : current.launchSlots;
-  const daily =
-    env.LAUNCH_CREDIT_DAILY_GRANTS !== undefined && env.LAUNCH_CREDIT_DAILY_GRANTS.trim() !== ""
-      ? launchDailyGrantCap(env)
-      : (current.launchDailyGrants ?? launchDailyGrantCap(env));
+  const { launchSlots: slots, launchDailyGrants: daily } = resolvedLaunchCaps(current, env);
   if (current.launchSlots === slots && current.launchDailyGrants === daily) return;
   try {
     await saveSettings({ launchSlots: slots, launchDailyGrants: daily }, "env");

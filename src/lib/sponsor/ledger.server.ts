@@ -102,10 +102,7 @@ export function decideReserve(
   const to = req.to.toLowerCase();
   // The lifetime cap is checked first: a wallet that has had its share is
   // told that, even when today's entry would also refuse it.
-  if (
-    req.maxPerWalletWei !== undefined &&
-    lifetimeWei(doc, to) + req.wei > req.maxPerWalletWei
-  ) {
+  if (req.maxPerWalletWei !== undefined && lifetimeWei(doc, to) + req.wei > req.maxPerWalletWei) {
     return { doc: null, refused: "lifetime" };
   }
   if (entries.some((e) => e.to === to) || req.otherRecipients?.has(to)) {
@@ -117,9 +114,7 @@ export function decideReserve(
   const spent = ledgerSpent > floor ? ledgerSpent : floor;
   if (req.wei <= 0n || spent + req.wei > req.budgetWei) return { doc: null, refused: "budget" };
   const lifetime =
-    req.maxPerWalletWei !== undefined
-      ? addLifetime(lifetimeMap(doc), to, req.wei)
-      : doc?.lifetime;
+    req.maxPerWalletWei !== undefined ? addLifetime(lifetimeMap(doc), to, req.wei) : doc?.lifetime;
   return {
     doc: {
       entries: [
@@ -151,7 +146,7 @@ export function settle(
     const kept = entries.filter((e) => e.id !== id);
     return lifetime ? { entries: kept, lifetime } : { entries: kept };
   }
-  const state = outcome.pending ? "reserved" : "sent";
+  const state: "reserved" | "sent" = outcome.pending ? "reserved" : "sent";
   const next = entries.map((e) => (e.id === id ? { ...e, state, hash: outcome.hash } : e));
   return lifetime ? { entries: next, lifetime } : { entries: next };
 }

@@ -26,15 +26,39 @@ function whole(raw: string | undefined, fallback: number, max: number): number {
 }
 
 /** How many accounts may ever claim launch credit. The seeded database row
- *  is 20; that blocks growth. An explicit env var wins, otherwise 1000. */
+ *  was 20, then 1000. An explicit env var wins, otherwise 300. */
 export function launchGrantCap(env: Record<string, string | undefined> = process.env): number {
-  return whole(env.LAUNCH_CREDIT_MAX_GRANTS, 1000, 1_000_000);
+  return whole(env.LAUNCH_CREDIT_MAX_GRANTS, 300, 1_000_000);
 }
 
 /** New claims allowed per UTC day, so the whole grant cap cannot be taken
  *  in one afternoon. */
 export function launchDailyGrantCap(env: Record<string, string | undefined> = process.env): number {
-  return whole(env.LAUNCH_CREDIT_DAILY_GRANTS, 100, 100_000);
+  return whole(env.LAUNCH_CREDIT_DAILY_GRANTS, 20, 100_000);
+}
+
+/** The caps written into usage_settings. An explicit env var wins. A stored
+ *  20 or 1000 (the old defaults) becomes 300, and a stored 100 becomes 20.
+ *  Any other admin value is left alone. */
+export function resolvedLaunchCaps(
+  current: { launchSlots: number | null; launchDailyGrants: number | null },
+  env: Record<string, string | undefined> = process.env,
+): { launchSlots: number; launchDailyGrants: number } {
+  const slotsEnv = env.LAUNCH_CREDIT_MAX_GRANTS;
+  const dailyEnv = env.LAUNCH_CREDIT_DAILY_GRANTS;
+  const slots =
+    slotsEnv !== undefined && slotsEnv.trim() !== ""
+      ? launchGrantCap(env)
+      : current.launchSlots === null || current.launchSlots === 20 || current.launchSlots === 1000
+        ? launchGrantCap(env)
+        : current.launchSlots;
+  const daily =
+    dailyEnv !== undefined && dailyEnv.trim() !== ""
+      ? launchDailyGrantCap(env)
+      : current.launchDailyGrants === null || current.launchDailyGrants === 100
+        ? launchDailyGrantCap(env)
+        : current.launchDailyGrants;
+  return { launchSlots: slots, launchDailyGrants: daily };
 }
 
 /** The upsell as a Markdown link, for a chat message. */
