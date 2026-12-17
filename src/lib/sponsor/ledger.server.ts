@@ -151,7 +151,7 @@ export function settle(
     const kept = entries.filter((e) => e.id !== id);
     return lifetime ? { entries: kept, lifetime } : { entries: kept };
   }
-  const state = outcome.pending ? "reserved" : "sent";
+  const state: "reserved" | "sent" = outcome.pending ? "reserved" : "sent";
   const next = entries.map((e) => (e.id === id ? { ...e, state, hash: outcome.hash } : e));
   return lifetime ? { entries: next, lifetime } : { entries: next };
 }
