@@ -2,9 +2,13 @@ import { describe, expect, it } from "bun:test";
 import {
   QIE_ID_SIGN_IN,
   QIE_ID_UPSELL,
+  creditUpsellLink,
+  launchDailyGrantCap,
   launchDecision,
+  launchGrantCap,
   normalizeQieName,
   qieIdLaunchCreditUsd,
+  showFreeQwenLine,
   standardLaunchCreditUsd,
 } from "./launch-credit";
 
@@ -59,11 +63,30 @@ describe("who gets the QIE ID bonus", () => {
   });
 });
 
+describe("how many launch credits can be claimed", () => {
+  it("defaults far above the old 20, and reads the env", () => {
+    expect(launchGrantCap({})).toBe(1000);
+    expect(launchGrantCap({ LAUNCH_CREDIT_MAX_GRANTS: "5000" })).toBe(5000);
+    expect(launchDailyGrantCap({})).toBe(100);
+    expect(launchDailyGrantCap({ LAUNCH_CREDIT_DAILY_GRANTS: "25" })).toBe(25);
+  });
+});
+
+describe("the free Qwen line", () => {
+  it("shows only when Qwen is available and the allowance is more than zero", () => {
+    expect(showFreeQwenLine({ allowanceUsd: 0.5, unavailable: [] })).toBe(true);
+    expect(showFreeQwenLine({ allowanceUsd: 0, unavailable: [] })).toBe(false);
+    expect(showFreeQwenLine({ allowanceUsd: 0.5, unavailable: ["qwen-3.8-27b"] })).toBe(false);
+    expect(showFreeQwenLine({ allowanceUsd: null, unavailable: [] })).toBe(false);
+  });
+});
+
 describe("QIE ID wording", () => {
   it("uses the sign-in label and never a cashtag", () => {
     expect(QIE_ID_SIGN_IN).toBe("Sign in with QIE ID");
     expect(QIE_ID_SIGN_IN).not.toMatch(/Continue with/i);
     expect(QIE_ID_UPSELL).toBe("Get your QIE ID to build 2 apps free");
     expect(`${QIE_ID_SIGN_IN} ${QIE_ID_UPSELL}`).not.toContain("$QIE");
+    expect(creditUpsellLink()).toBe(`[${QIE_ID_UPSELL}](https://id.qie.digital)`);
   });
 });

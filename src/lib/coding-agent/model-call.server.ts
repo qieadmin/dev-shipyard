@@ -7,7 +7,7 @@ import {
 } from "@/lib/agent/providers";
 import { costOfUsage, ratesFor } from "@/lib/agent/pricing";
 import { isPremiumModel } from "@/lib/coding-agent/models";
-import { accessOf, chargeFor, NO_LIMITS, type Access } from "@/lib/db/access.server";
+import { accessOf, chargeFor, creditUpsell, NO_LIMITS, type Access } from "@/lib/db/access.server";
 import { limitProblem, turnKey, usageState } from "@/lib/billing/limits.server";
 import { billingConfig } from "@/lib/billing/config.server";
 import { dbConfigured, insert, insertReturning, update } from "@/lib/db/admin.server";
@@ -143,7 +143,7 @@ export async function prepareModelCall(request: Request): Promise<ModelJob | Res
       access = { ...FREE_FALLBACK };
     }
     const charge = chargeFor(access, pass.model);
-    if ("refused" in charge) return modelFail(402, charge.refused);
+    if ("refused" in charge) return modelFail(402, await creditUpsell(charge.refused));
     // The limits an admin set, on every call: a run, a day, the runs in
     // a day, or the account paused. Unread usage stops a charged call
     // (it could run past a limit) but not a free one.

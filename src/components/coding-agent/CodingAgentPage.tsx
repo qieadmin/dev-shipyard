@@ -93,6 +93,7 @@ import { ShotSource } from "@/lib/coding-agent/shots";
 import { QuestionPanel } from "@/components/coding-agent/QuestionPanel";
 import { getWorkspace, postWorkspace, slugOf } from "@/lib/coding-agent/workspace-client";
 import { askedToPublish, chosenSlug } from "@/lib/coding-agent/publish-slug";
+import { creditUpsellLink } from "@/lib/billing/launch-credit";
 import { useAuth } from "@/hooks/useAuth";
 import { BuildStage } from "./BuildStage";
 import { pageHref } from "./PageShell";
@@ -986,7 +987,22 @@ export function CodingAgentPage() {
         return false;
       }
       if (isPremiumModel(model) && access && !access.premium) {
-        goTo("/credits");
+        const store = useProjects.getState();
+        const pid =
+          store.activeId ?? store.create(nameFromPrompt(prompt) || "Untitled project", user);
+        const current = store.projects.find((p) => p.id === pid);
+        const text = access.qieId?.holder
+          ? "Your credit is used up. Add credit to keep using this model."
+          : `Your credit is used up.\n\n${creditUpsellLink()}`;
+        if (current) {
+          store.update(pid, {
+            turns: [
+              ...current.turns,
+              { role: "user", text: prompt },
+              { role: "assistant", text, failed: true },
+            ],
+          });
+        }
         return false;
       }
       const turnMode = modeOverride ?? mode;
@@ -1082,8 +1098,9 @@ export function CodingAgentPage() {
         }
 
         if (!result.ok && result.data.reason === "upgrade_required") {
-          toast.error(String(result.data.message));
-          goTo("/credits");
+          // Stay in the chat. The refusal, including the QIE ID link, is the
+          // next message. Leaving for the credits page hid that link.
+          toast.error("Your credit is used up.");
         }
         const latest = now();
         if (!latest) return false;

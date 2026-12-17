@@ -19,6 +19,41 @@ function money(raw: string | undefined, fallback: number): number {
   return Math.min(100, Math.max(0, Math.round(n * 100) / 100));
 }
 
+function whole(raw: string | undefined, fallback: number, max: number): number {
+  const n = Number(raw);
+  if (raw === undefined || raw.trim() === "" || !Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(0, Math.floor(n)));
+}
+
+/** How many accounts may ever claim launch credit. The seeded database row
+ *  is 20; that blocks growth. An explicit env var wins, otherwise 1000. */
+export function launchGrantCap(env: Record<string, string | undefined> = process.env): number {
+  return whole(env.LAUNCH_CREDIT_MAX_GRANTS, 1000, 1_000_000);
+}
+
+/** New claims allowed per UTC day, so the whole grant cap cannot be taken
+ *  in one afternoon. */
+export function launchDailyGrantCap(env: Record<string, string | undefined> = process.env): number {
+  return whole(env.LAUNCH_CREDIT_DAILY_GRANTS, 100, 100_000);
+}
+
+/** The upsell as a Markdown link, for a chat message. */
+export function creditUpsellLink(): string {
+  return `[${QIE_ID_UPSELL}](${QIE_ID_SITE})`;
+}
+
+/** True only when Qwen is actually offered and today's free allowance is
+ *  more than zero. A $0 allowance, or a deployment with no Fortytwo key,
+ *  must not say Qwen is free. */
+export function showFreeQwenLine(input: {
+  allowanceUsd: number | null | undefined;
+  unavailable?: readonly string[] | null;
+}): boolean {
+  if (!((input.allowanceUsd ?? 0) > 0)) return false;
+  const gone = input.unavailable ?? [];
+  return !gone.includes("qwen-3.8-27b") && !gone.includes("auto");
+}
+
 /** The standard launch credit. An explicit env var wins over the admin setting. */
 export function standardLaunchCreditUsd(
   env: Record<string, string | undefined> = process.env,

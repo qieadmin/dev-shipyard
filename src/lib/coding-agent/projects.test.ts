@@ -172,24 +172,20 @@ describe("persisted data is validated, not trusted", () => {
 });
 
 describe("nameFromPrompt", () => {
-  it("names a project after what was asked for", () => {
-    expect(nameFromPrompt("Build a tip jar with a QIE amount input")).toBe(
-      "Tip jar with a QIE amount input",
-    );
+  it("names a project after the app, not the cut-off prompt", () => {
+    expect(
+      nameFromPrompt("Simple counter app on QIE testnet where anyone can press a button"),
+    ).toBe("Counter");
+    expect(nameFromPrompt("Build a tip jar with a QIE amount input")).toBe("Tip jar");
     expect(nameFromPrompt("create an NFT gallery")).toBe("NFT gallery");
   });
 
-  it("stops at the first sentence", () => {
-    expect(nameFromPrompt("A counter app. Make it colourful and add a reset.")).toBe(
-      "A counter app",
-    );
+  it("stops before the instructions that follow the app", () => {
+    expect(nameFromPrompt("A counter app. Make it colourful and add a reset.")).toBe("Counter");
   });
 
-  it("bounds a rambling prompt", () => {
-    expect(nameFromPrompt("build ".repeat(80)).length).toBeLessThanOrEqual(60);
-  });
-
-  it("returns empty for an empty prompt, so the caller can fall back", () => {
+  it("returns empty when the prompt names no app, so the caller can fall back", () => {
+    expect(nameFromPrompt("build ".repeat(80))).toBe("");
     expect(nameFromPrompt("   ")).toBe("");
   });
 });
