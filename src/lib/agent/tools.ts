@@ -10,8 +10,6 @@ import {
   READ_ONLY_OPS,
 } from "./git-ops";
 import type { ProtectedAction } from "./authorization";
-import { APPS_DOMAIN } from "@/lib/site-hosts";
-
 // The tool boundary.
 //
 // Today the model writes fenced code blocks and the runner applies them, which
@@ -666,7 +664,8 @@ export const TOOLS: Record<string, ToolDefinition> = {
   publish_app: {
     name: "publish_app",
     usage: 'publish_app {"slug"}',
-    description: `Publish the built app to <name>.${APPS_DOMAIN}.`,
+    description:
+      "Publish the built app on DevStation hosting. The slug is a short name of the app (guestbook, tip-jar), never the person's sentence and never a word cut in half. The public address is the one in your workspace instructions.",
     operation: "deploy.publish",
     schema: z.object({
       slug: z

@@ -277,6 +277,38 @@ function CreditsPage() {
 
 // ------------------------------------------------------------------ balance
 
+/** The QIE ID preference, shown wherever credit is, including when it runs out. */
+function QieIdCredit({ access }: { access: Access }) {
+  const q = access.qieId;
+  if (access.unlimited || !q) return null;
+  if (q.holder && q.name) {
+    return (
+      <p className="mt-3 text-[13px] leading-5 text-muted-foreground">
+        Your QIE ID <span className="font-medium text-foreground">{q.name}</span> includes{" "}
+        {usd(q.holderUsd)} of launch credit, enough to build and publish 2 apps.
+      </p>
+    );
+  }
+  const out = access.claimed > 0 && access.balance <= 0;
+  return (
+    <p className="mt-3 rounded-lg border border-border bg-background px-3 py-2 text-[13px] leading-5 text-foreground">
+      <a
+        href={q.upsellUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="font-medium text-primary hover:underline"
+      >
+        {q.upsell}
+      </a>
+      . A QIE ID on the wallet linked to this account gets {usd(q.holderUsd)} of launch credit
+      instead of {usd(q.standardUsd)}.
+      {!q.walletLinked && " Link that wallet on your DevStation account, then claim."}
+      {q.unknown && " Your QIE ID could not be checked just now."}
+      {out && " Your launch credit is used up."}
+    </p>
+  );
+}
+
 function Balance({
   access,
   billing,
@@ -333,6 +365,7 @@ function Balance({
             Your credit is running low. Add credit so premium models keep working.
           </p>
         )}
+        <QieIdCredit access={access} />
         <div className="mt-5 flex flex-wrap gap-2">
           {/* Payments switched off (AGENT_PAYMENTS_ENABLED): no checkout to offer. */}
           {!unlimited && canPay && (
@@ -344,8 +377,11 @@ function Balance({
             </button>
           )}
           {!unlimited &&
-            (access.launch ?? 0) === 0 &&
-            access.slotsLeft > 0 &&
+            (access.qieId?.holder
+              ? (access.launch ?? 0) + 0.001 <
+                (access.qieId.holderUsd ?? access.launchCreditUsd ?? 0)
+              : (access.launch ?? 0) === 0) &&
+            (access.qieId?.holder || access.slotsLeft > 0) &&
             (access.launchCreditUsd ?? 5) > 0 && (
               <button
                 onClick={() => void claim()}

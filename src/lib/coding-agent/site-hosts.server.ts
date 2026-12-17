@@ -1,6 +1,7 @@
 import { readSite, siteStore } from "@/lib/publish/sites.server";
 import {
   addAppHost,
+  appsWildcardCert,
   capacityFor,
   claimAppHost,
   maxAppAliases,
@@ -29,7 +30,7 @@ export async function addressRoom(
   slug: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const store = await siteStore();
-  if (!store || !registersHosts()) return { ok: true };
+  if (!store || !registersHosts() || appsWildcardCert()) return { ok: true };
   const room = await capacityFor(store, slug, maxAppAliases()).catch(() => null);
   return room && !room.ok ? { ok: false, message: room.message } : { ok: true };
 }

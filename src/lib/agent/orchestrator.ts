@@ -36,6 +36,8 @@ import {
 } from "./providers";
 import { agentDiff, agentStatus, git as gitOp, type GitOp } from "./git";
 import { cloneDirName, cloneUrlProblem, gitArgsProblem } from "./git-ops";
+import { askedForMainnet } from "@/lib/coding-agent/publish-slug";
+import { mainnetFundingLine } from "@/lib/coding-agent/funding-notice";
 import { CODING_AGENT_SYSTEM, GIT_ADDENDUM } from "./system-prompt";
 import { readProjectInstructions } from "./project-instructions";
 import {
@@ -188,8 +190,12 @@ export interface OrchestratorOptions {
   executor?: Executor;
   /** Fund a new deployer wallet with test QIE (the Coding Agent asks
    *  DevStation's testnet drip with the turn's pass). Returns a line for the
-   *  model: funded, already funded, or why not and where to get funds. */
+   *  model: funded, already funded, or why not and where to get funds.
+   *  Testnet only: this never sends mainnet QIE. */
   fundWallet?: (address: string) => Promise<string>;
+  /** A note to give the model when it proposes a person-performed tool,
+   *  instead of the default "the person will decide". Null keeps the default. */
+  personToolNote?: (name: string, args: Record<string, unknown>) => string | null;
 }
 
 export interface Handoff {
@@ -288,6 +294,8 @@ export class Orchestrator {
   private pendingImages: string[] = [];
   private imagesShown = 0;
   private readonly handoffs: Handoff[] = [];
+  /** Set from the goal of the current run. Testnet drip never covers this. */
+  private askedMainnet = false;
   /** Built once, only when no executor was supplied. */
   private fallback: Executor | null = null;
 
@@ -407,6 +415,7 @@ export class Orchestrator {
 
   async run(goal: string, prior: ProviderMessage[] = [], images?: string[]): Promise<RunResult> {
     const started = Date.now();
+    this.askedMainnet = askedForMainnet(goal);
 
     // No automatic project search in front of the message. It turned "Hello"
     // into "Found 22 relevant place(s)" and answered a greeting with a tour of
@@ -759,11 +768,13 @@ export class Orchestrator {
         at: new Date().toISOString(),
       });
       this.emit("handoff", `Proposed ${call.name}.`, { tool: call.name, detail: call.input });
+      const note = this.opts.personToolNote?.(call.name, call.input);
       return {
         ok: true,
         output:
+          note ??
           `Recorded. ${call.name} has been put to the user, who will decide once you are finished. ` +
-          "It has not happened yet, so do not describe it as done. Carry on with the work.",
+            "It has not happened yet, so do not describe it as done. Carry on with the work.",
       };
     }
 
@@ -1086,9 +1097,11 @@ export class Orchestrator {
         if (!this.opts.fundWallet) {
           return {
             ok: true,
-            output: wallet.created
-              ? `${made} Tell the person this address and which network to fund it on (with a faucet link for a testnet); check its balance with onchain before deploying.`
-              : made,
+            output: this.askedMainnet
+              ? `${made} ${mainnetFundingLine(wallet.address)}`
+              : wallet.created
+                ? `${made} Tell the person this address and which network to fund it on (with a faucet link for a testnet); check its balance with onchain before deploying.`
+                : made,
           };
         }
         // Test QIE straight away, so deploying needs nothing from the person.
@@ -1100,6 +1113,9 @@ export class Orchestrator {
             (e: unknown) =>
               `Funding it with test QIE failed (${e instanceof Error ? e.message : String(e)}).`,
           );
+        if (this.askedMainnet) {
+          return { ok: true, output: `${made} ${mainnetFundingLine(wallet.address, funding)}` };
+        }
         return { ok: true, output: `${made} ${funding}` };
       }
 
@@ -1200,6 +1216,9 @@ const SHOWN_OUTPUT = new Set([
   "lint_and_typecheck",
   "git",
   "shell_output",
+  // The funding line: the card under the step reads it to tell test QIE from
+  // real QIE.
+  "create_wallet",
 ]);
 
 /** A call's arguments for display and the log: file bodies and patches are

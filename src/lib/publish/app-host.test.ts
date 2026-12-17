@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { diskDocStore, type DocStore } from "@/lib/records/doc-store.server";
 import {
   addAppHost,
+  appsWildcardCert,
   capacityFor,
   claimAppHost,
   desiredSlugs,
@@ -129,6 +130,17 @@ describe("the alias list", () => {
     expect(await addAppHost(store, "orbit", D, { fetchImpl: n.impl, env })).toEqual({ ok: true });
     expect(n.aliases()).toEqual([...OURS, "orbit.devstation.online"]);
     expect(n.calls[0]).toBe("GET https://api.netlify.com/api/v1/sites/site-1");
+  });
+
+  test("a wildcard certificate does not ask Netlify for a certificate per app", async () => {
+    const store = await freshStore();
+    const n = fakeNetlify(OURS);
+    const covered = { ...env, APPS_WILDCARD_CERT: "true" } as NodeJS.ProcessEnv;
+    expect(await addAppHost(store, "guestbook", D, { fetchImpl: n.impl, env: covered })).toEqual({
+      ok: true,
+    });
+    expect(n.aliases()).toEqual(OURS);
+    expect(n.calls).toEqual([]);
   });
 
   test("does nothing when the list is already right, and removes only that one", async () => {
@@ -294,6 +306,8 @@ describe("the token", () => {
   test("only NETLIFY_SITE_TOKEN registers addresses", async () => {
     expect(registersHosts({ NETLIFY: "true", NETLIFY_AUTH_TOKEN: "x" } as never)).toBe(false);
     expect(registersHosts({ NETLIFY: "true", NETLIFY_SITE_TOKEN: "x" } as never)).toBe(true);
+    expect(appsWildcardCert({ APPS_WILDCARD_CERT: "true" } as never)).toBe(true);
+    expect(appsWildcardCert({} as never)).toBe(false);
     const r = await reconcileAppHosts(await freshStore(), D, fetch, {
       NETLIFY_AUTH_TOKEN: "operator",
       SITE_ID: "s",

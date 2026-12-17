@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Plug } from "lucide-react";
 import { DocPage, H2, P, Bullets, Callout, C, Table } from "@/components/docs/primitives";
 import { CONSOLE_ORIGIN } from "@/lib/site-hosts";
+import { remixIdeConfig } from "@/lib/remix-ide/config";
 
 export const Route = createFileRoute("/docs/remix")({
   head: () => ({ meta: [{ title: "Remix IDE in DevStation · DevStation Docs" }] }),
@@ -10,6 +11,7 @@ export const Route = createFileRoute("/docs/remix")({
 
 function RemixDocs() {
   const url = `${CONSOLE_ORIGIN}/remix-plugin`;
+  const remixOrigin = remixIdeConfig()?.origin;
   return (
     <DocPage
       title="Remix IDE in DevStation"
@@ -61,10 +63,15 @@ function RemixDocs() {
       />
 
       <Callout>
-        Remix runs on DevStation&apos;s own Remix address, <C>ide.devstation.online</C>, a different
-        origin from the console that has never served it, so none of Remix&apos;s code can reach the
-        wallet. It only asks; the console answers, and nothing is signed without your approval on
-        DevStation&apos;s screen.
+        Remix runs on its own address
+        {remixOrigin ? (
+          <>
+            , <C>{remixOrigin.replace(/^https:\/\//, "")}</C>,
+          </>
+        ) : null}{" "}
+        separate from this site, so none of Remix&apos;s code can reach the wallet. It only asks;
+        the console answers, and nothing is signed without your approval on DevStation&apos;s
+        screen.
       </Callout>
 
       <H2>Using Remix elsewhere</H2>

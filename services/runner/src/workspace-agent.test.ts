@@ -653,3 +653,17 @@ describe("connected accounts and other builders", () => {
     expect(out.withheld?.length).toBeGreaterThan(0);
   });
 });
+
+describe("what the web agent is told", () => {
+  it("names the real apps domain and does not offer a testnet publish on mainnet", async () => {
+    const { workspaceAddendum } = await import("./workspace-agent");
+    const text = workspaceAddendum("devstation.qie.digital");
+    expect(text).toContain("https://<slug>.devstation.qie.digital");
+    expect(text).toContain("https://www.qiewallet.me");
+    expect(text).toContain("Test QIE from the faucet or from that drip does not count on mainnet");
+    expect(text).toContain("do not offer a testnet deploy");
+    expect(text).toContain("Do not tell them to press Publish");
+    expect(text).toContain("do not add fallback providers unless they asked");
+    expect(text).not.toContain("$QIE");
+  });
+});

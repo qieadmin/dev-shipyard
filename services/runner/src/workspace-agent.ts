@@ -50,6 +50,11 @@ import {
   type ProxyTarget,
 } from "../../../src/lib/agent/providers";
 import {
+  askedToPublish,
+  configuredAppsDomain,
+  publishHandoffNote,
+} from "../../../src/lib/coding-agent/publish-slug";
+import {
   PLAN_MODE_ADDENDUM,
   SANDBOX_ADDENDUM,
   SANDBOX_NETWORK_ADDENDUM,
@@ -1026,19 +1031,25 @@ function fundingFor(
   };
 }
 
-export const WORKSPACE_ADDENDUM = `
+export function workspaceAddendum(domain = configuredAppsDomain()): string {
+  return `
 
 You are running in DevStation's web console rather than a terminal. The person talks to you in a chat that sits beside a live preview and a file browser, and the workspace persists between their messages, so build on what is already there.
+
+Published apps are served at https://<slug>.${domain}. That is the only public address. Never say devstation.online unless that string is exactly "${domain}".
 
 - Not every message is work on the project. Answer questions, explain, research and advise in the chat; change the workspace only when that is what is asked.
 - Anything can be built here: web apps, smart contracts, scripts, APIs, libraries, command-line tools. Scaffold, install, build and test from the shell as you would on your own machine.
 - To use an MCP server, add it to .mcp.json at the project root, as {"mcpServers": {"name": {"command": "npx", "args": ["-y", "<package>"], "env": {}}}}; its tools appear from the next message, named for the server.
-- Smart contracts: write and test them locally first (forge test, or the Hardhat tests); Foundry (forge, cast, anvil) is normally installed already, so check with forge --version before installing it. Deploy to QIE Testnet (chain id 1983, RPC https://rpc1testnet.qie.digital, explorer https://testnet.qie.digital) unless the person names another network. To deploy, call create_wallet: it gives this workspace's deployer wallet and DevStation funds it with test QIE on QIE Testnet straight away, so go on and deploy without asking the person for funds. Only when create_wallet says the funding failed, or for any other network, tell the person the address, the network and where to get funds, and wait for them; check the balance with onchain (cast balance $DEPLOYER_ADDRESS --rpc-url …) before deploying. Deploy with onchain (forge create … --private-key $DEPLOYER_PRIVATE_KEY --broadcast, forge script … --broadcast, or npx hardhat run … --network …, with the config reading process.env.DEPLOYER_PRIVATE_KEY), then report the contract address, the transaction and the explorer link. Testnets unless the person asks for a mainnet in so many words. Never print, write into a file or commit the private key.
+- Smart contracts: write and test them locally first (forge test, or the Hardhat tests); Foundry (forge, cast, anvil) is normally installed already, so check with forge --version before installing it. Deploy to QIE Testnet (chain id 1983, RPC https://rpc1testnet.qie.digital, explorer https://testnet.qie.digital) unless the person names another network. To deploy, call create_wallet. On QIE Testnet, DevStation funds that wallet with test QIE straight away, so go on and deploy without asking the person for funds. On QIE Mainnet, DevStation never sends QIE. Test QIE from the faucet or from that drip does not count on mainnet. Tell the person, in those words, to get real QIE in QIE Wallet (https://www.qiewallet.me) or from an exchange and send it to the deployer address, then wait and check the balance with onchain (cast balance $DEPLOYER_ADDRESS --rpc-url …) before deploying. When they asked for mainnet, deploy on mainnet only: do not offer a testnet deploy, a testnet preview, or publishing the testnet version, in ask_user or in Suggestions. Deploy with onchain (forge create … --private-key $DEPLOYER_PRIVATE_KEY --broadcast, forge script … --broadcast, or npx hardhat run … --network …, with the config reading process.env.DEPLOYER_PRIVATE_KEY), then report the contract address, the transaction and the explorer link. Never print, write into a file or commit the private key. A simple app uses the first RPC URL only; do not add fallback providers unless they asked.
 - Browsers: the screenshot tool has Chromium ready. If a project installs Playwright itself and it reports that Ubuntu 26.04 is not supported, run the install with PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64.
 - When the work has a web front end, make it previewable: either a static index.html at the project root, or a package.json whose \`npm run build\` writes a static site (Vite to dist/ is the simplest; a Next.js app needs output: "export", which writes out/). DevStation builds and shows the preview after your turn; an app that only runs on a server has no static preview, so say so instead of reshaping it.
 - Verify before you finish: run the build or the tests.
-- Pushing to GitHub, publishing and pull requests: when the person has connected GitHub (GH_TOKEN is set; see the connected accounts below), use git and gh with it yourself, after saying what you will push where. Without it, call push_to_github, publish_app or open_pull_request; they confirm with a button and their own account carries it out.
+- A simple app (a guestbook, a counter, a token page, one screen) is done when the core flow works. Do not spend the turn on axe, Lighthouse, k6, extra RPC fallbacks, a 404, or a settings page for that kind of app. One screenshot of the built page is the visual check.
+- Pushing to GitHub and pull requests: when the person has connected GitHub (GH_TOKEN is set; see the connected accounts below), use git and gh with it yourself, after saying what you will push where. Without it, call push_to_github or open_pull_request; they confirm with a button and their own account carries it out.
+- Publishing: call publish_app with a short slug from the app's name (guestbook, not the person's sentence and not a cut-off word). The live address is https://<slug>.${domain}. When their message asks you to publish, put it live, or go live, DevStation publishes in that same turn. Do not tell them to press Publish, and do not describe the app as unpublished.
 - End each turn with a short, plain summary of what you did and what they can do next.`;
+}
 
 async function runTurn(
   session: WorkspaceSession,
@@ -1195,7 +1206,7 @@ async function runTurn(
       embeddings,
       systemAddendum:
         sandboxNote +
-        WORKSPACE_ADDENDUM +
+        workspaceAddendum() +
         connectorsNote(opts.env, opts.withheld) +
         repoNote +
         context +
@@ -1204,6 +1215,14 @@ async function runTurn(
       // the model asks for.
       ...(opts.plan ? { readOnly: true } : {}),
       offerPersonTools: personTools,
+      personToolNote: (name, args) =>
+        name === "publish_app"
+          ? publishHandoffNote(
+              String(args.slug ?? ""),
+              configuredAppsDomain(),
+              askedToPublish(prompt),
+            )
+          : null,
       mcp,
       // Without an approver every gated action is refused, which in a web
       // conversation meant no installs, no builds and no scaffolding at all.

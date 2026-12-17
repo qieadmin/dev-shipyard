@@ -31,6 +31,17 @@ export interface Access {
   admin?: boolean;
   /** The launch credit an account gets (0: none offered). */
   launchCreditUsd?: number;
+  /** A linked wallet's .qie name, and the two credit amounts. */
+  qieId?: {
+    holder: boolean;
+    name: string | null;
+    unknown: boolean;
+    walletLinked: boolean;
+    standardUsd: number;
+    holderUsd: number;
+    upsell: string;
+    upsellUrl: string;
+  };
   /** The limits an admin set for this account (null: no limit). */
   limits?: {
     runLimitUsd: number | null;

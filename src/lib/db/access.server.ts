@@ -18,6 +18,8 @@ import {
   usageState,
   type Limits,
 } from "@/lib/billing/limits.server";
+import { QIE_ID_SITE, QIE_ID_UPSELL } from "@/lib/billing/launch-credit";
+import { qieIdForEmail } from "@/lib/billing/qie-id-credit.server";
 import { dbConfigured, rpc } from "./admin.server";
 
 export interface Access {
@@ -178,6 +180,7 @@ export function chargeFor(
 export async function modelProblem(
   owner: string,
   model: string | undefined,
+  email?: string | null,
 ): Promise<{ status: 402 | 503; message: string } | null> {
   if (!dbConfigured()) {
     return isPremiumModel(model)
@@ -196,11 +199,24 @@ export async function modelProblem(
       : null;
   }
   const charge = chargeFor(access, model);
-  if ("refused" in charge) return { status: 402, message: charge.refused };
+  if ("refused" in charge) {
+    return { status: 402, message: await creditUpsell(charge.refused, email) };
+  }
   // The limits an admin set: checked as the message is sent, so a person
   // over a limit hears it now rather than from a run that stops at once.
   const problem = await startProblem(owner, access);
   return problem ? { status: 402, message: problem } : null;
+}
+
+/** When credit is gone, point a person without a QIE ID at one. A holder, or
+ *  a message that is not about credit, is left as it is. */
+async function creditUpsell(message: string, email?: string | null): Promise<string> {
+  if (!/credit is used up|Add credit/i.test(message) || message.includes(QIE_ID_UPSELL)) {
+    return message;
+  }
+  const qie = email ? await qieIdForEmail(email).catch(() => null) : null;
+  if (qie?.name) return message;
+  return `${message} ${QIE_ID_UPSELL}: ${QIE_ID_SITE}`;
 }
 
 /** Whether a new run may start under the account's limits (null: it may). */

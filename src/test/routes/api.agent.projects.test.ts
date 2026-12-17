@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { forgetMember } from "@/lib/access/members.server";
 import { claimCookieHeader, withOwner } from "@/lib/coding-agent/claims.server";
 
 // Projects saved per account, against a stand-in database: only the signed-in
@@ -84,6 +85,9 @@ describe("/api/projects", () => {
         }),
       });
     calls.length = 0;
+    // Membership is cached for a minute. Another test uses this same owner
+    // and can leave "already a member" behind, which would skip the lookup.
+    forgetMember(OWNER);
     const won = await send({ id: "app-1", name: "One", updatedAt: 12, body: "H4sI" });
     expect(await won.json()).toMatchObject({ applied: true, stored: 12 });
     const save = calls.find((c) => c.path.endsWith("/rpc/save_project"));

@@ -10,7 +10,7 @@
   "location": "sidePanel",
   "url": "https://devstation.qie.digital/remix-plugin",
   "repo": "https://github.com/qieadmin/dev-shipyard",
-  "maintainedBy": "DevStation for QIE",
+  "maintainedBy": "QIE Blockchain",
   "authorContact": "https://devstation.qie.digital",
   "targets": ["remix"],
   "targetVersions": { "remix": ">=0.30.0" }

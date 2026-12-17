@@ -34,6 +34,7 @@ describe("admission", () => {
   });
 
   afterAll(() => {
+    forgetMember(OWNER);
     server.stop(true);
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];
