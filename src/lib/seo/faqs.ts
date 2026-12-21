@@ -15,7 +15,7 @@ export const HOME_FAQS: FaqEntry[] = [
   },
   {
     q: "Is DevStation free?",
-    a: "Testnet previews are free within usage limits. You pay network gas in QIE for transactions you send, and the price of anything you buy on the Marketplace.",
+    a: "Bring Your Own Code is free: you pay only QIE network gas. Free Starter includes capped AI build credit. After that, Pay-As-You-Go credits start at $5, and Pro is $19 a month. See Pricing on this page.",
   },
   {
     q: "Which networks does DevStation support?",

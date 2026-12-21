@@ -4,7 +4,8 @@
 //   Free         the free model (Qwen) up to FREE_DAILY_USD of model cost a
 //                day per account, then from credit
 //   Pay as you   credit bought in top-ups; every charged call costs the
-//   go           model's own price times BILLING_MARKUP (the platform's margin)
+//   go           model's own price times BILLING_MARKUP (the platform's margin).
+//                Paying in QIE coins adds QIE_TOPUP_BONUS_PERCENT extra credit.
 //   Pro          PRO_PRICE_USD a month: PRO_INCLUDED_CREDIT_USD of credit each
 //                month and PRO_FREE_DAILY_USD of free-model use a day
 //
@@ -29,6 +30,8 @@ export interface BillingConfig {
   topUps: number[];
   minTopUpUsd: number;
   maxTopUpUsd: number;
+  /** Extra credit, as a percent, when a top-up is paid in QIE coins. */
+  qieBonusPercent: number;
   /** Gateways with their keys set, in the order they are offered. */
   providers: Provider[];
   /** Paystack charges in this currency: USD, or the local one at a rate. */
@@ -66,14 +69,15 @@ export function billingConfig(env: NodeJS.ProcessEnv = process.env): BillingConf
   }
   const currency = (env.PAYSTACK_CURRENCY || "USD").toUpperCase();
   return {
-    markup: money(env.BILLING_MARKUP, 1.25, 1, 5),
+    markup: money(env.BILLING_MARKUP, 1.4, 1, 5),
     freeDailyUsd: limit(env.FREE_DAILY_USD, 0.5),
-    proFreeDailyUsd: limit(env.PRO_FREE_DAILY_USD, 5),
-    proPriceUsd: money(env.PRO_PRICE_USD, 20, 1),
-    proIncludedUsd: money(env.PRO_INCLUDED_CREDIT_USD, 20),
-    topUps: [10, 25, 50, 100],
+    proFreeDailyUsd: limit(env.PRO_FREE_DAILY_USD, 0.5),
+    proPriceUsd: money(env.PRO_PRICE_USD, 19, 1),
+    proIncludedUsd: money(env.PRO_INCLUDED_CREDIT_USD, 14),
+    topUps: [5, 10, 25, 50, 100],
     minTopUpUsd: 5,
     maxTopUpUsd: 1000,
+    qieBonusPercent: money(env.QIE_TOPUP_BONUS_PERCENT, 20, 0, 100),
     providers,
     paystackCurrency: currency,
     paystackRate: currency === "USD" ? 1 : money(env.PAYSTACK_USD_RATE, 0, 0),
@@ -92,6 +96,7 @@ export function publicBillingConfig(env: NodeJS.ProcessEnv = process.env) {
     topUps: c.topUps,
     minTopUpUsd: c.minTopUpUsd,
     maxTopUpUsd: c.maxTopUpUsd,
+    qieBonusPercent: c.qieBonusPercent,
     // Paystack in a local currency needs its rate, or it is not offered.
     providers: c.providers.filter((p) => p !== "paystack" || c.paystackRate > 0),
     paystackCurrency: c.paystackCurrency,

@@ -22,6 +22,7 @@ export function llmsTxt(origin: string): string {
     "## Product",
     "",
     `- [Home](${base}/): What DevStation does, who it is for, and how to start.`,
+    `- [Pricing](${base}/#pricing): Bring Your Own Code is free. Free Starter includes capped AI credit. Pay-As-You-Go credits start at $5. Pro is $19 a month. Paying in QIE coins adds 20% bonus credits.`,
     `- [Start](${base}/start): Pick a starter, follow a guide, or build from an idea.`,
     `- [Learn](${base}/learn): Guided tutorials for QIE.`,
     `- [Coding Agent](${base}/agent): Build an app from a prompt.`,

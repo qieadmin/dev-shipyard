@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { billingConfig, publicBillingConfig } from "@/lib/billing/config.server";
+import { qieIdLaunchCreditUsd } from "@/lib/billing/launch-credit";
 import { fallbackSettings, usageSettings } from "@/lib/billing/limits.server";
 import { applyPaystack, applyStripeSession } from "@/lib/billing/ledger.server";
 import { paystackCheckout, paystackVerify } from "@/lib/billing/paystack.server";
@@ -44,6 +45,7 @@ export const Route = createFileRoute("/api/agent/billing")({
             ...publicBillingConfig(),
             freeDailyUsd: settings.freeDailyUsd,
             launchCreditUsd: settings.launchCreditUsd,
+            qieIdLaunchCreditUsd: qieIdLaunchCreditUsd(process.env, settings.launchCreditUsd),
             runLimitUsd: settings.runLimitUsd,
             dailyLimitUsd: settings.dailyLimitUsd,
             runsPerDay: settings.runsPerDay,

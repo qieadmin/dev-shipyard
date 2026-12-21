@@ -66,9 +66,11 @@ export interface BillingConfig {
   topUps: number[];
   minTopUpUsd: number;
   maxTopUpUsd: number;
+  qieBonusPercent: number;
   providers: ("stripe" | "paystack")[];
   paystackCurrency: string;
   launchCreditUsd?: number;
+  qieIdLaunchCreditUsd?: number;
   runLimitUsd?: number | null;
   dailyLimitUsd?: number | null;
   runsPerDay?: number | null;
