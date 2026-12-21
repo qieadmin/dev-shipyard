@@ -127,7 +127,7 @@ function DocsHeader({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => 
           <Menu className="h-5 w-5" />
         </button>
         <Link to="/docs" className="flex items-center gap-2" aria-label="DevStation Docs">
-          <LogoMark className="h-7 w-7" />
+          <LogoMark className="h-9 w-9" />
           <span className="font-mono text-sm font-bold tracking-tight">
             Dev<span className="text-primary">Station</span>
           </span>

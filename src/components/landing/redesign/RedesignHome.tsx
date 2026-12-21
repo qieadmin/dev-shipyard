@@ -210,7 +210,7 @@ function Header() {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0720]/75 backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center px-4 sm:px-6 lg:px-8">
         <a href="/" aria-label="DevStation home" className="flex items-center gap-2.5">
-          <LogoMark className="h-8 w-8" />
+          <LogoMark className="h-11 w-11" />
           <span className="text-[17px] font-semibold tracking-tight">DevStation</span>
         </a>
         <nav aria-label="Main" className="ml-auto hidden items-center gap-8 text-[14px] md:flex">
@@ -775,7 +775,7 @@ function Footer() {
       <div className="mx-auto grid max-w-[1200px] grid-cols-2 gap-8 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div className="col-span-2 md:col-span-1">
           <div className="flex items-center gap-2.5">
-            <LogoMark className="h-8 w-8" />
+            <LogoMark className="h-11 w-11" />
             <span className="text-[17px] font-semibold">DevStation</span>
           </div>
           <p className="mt-4 max-w-xs text-[14px] leading-relaxed h-muted">
