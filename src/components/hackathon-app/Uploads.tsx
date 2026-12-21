@@ -69,7 +69,7 @@ export function Uploads() {
               <li key={u.id} className="overflow-hidden rounded-xl border border-border">
                 <img
                   src={u.url}
-                  alt=""
+                  alt="Uploaded project image"
                   loading="lazy"
                   className="aspect-video w-full bg-surface-2 object-cover"
                 />

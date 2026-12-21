@@ -20,7 +20,12 @@ export function ProjectLogo({
       )}
     >
       {logo ? (
-        <img src={logo} alt="" className="h-full w-full object-cover" loading="lazy" />
+        <img
+          src={logo}
+          alt={`${title} logo`}
+          className="h-full w-full object-cover"
+          loading="lazy"
+        />
       ) : title.trim() ? (
         title.trim()[0].toUpperCase()
       ) : (

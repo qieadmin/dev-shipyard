@@ -6,7 +6,7 @@ export function Cover({ image, title }: { image?: string; title: string }) {
       <div className="aspect-[16/9] overflow-hidden bg-surface-2">
         <img
           src={image}
-          alt=""
+          alt={`${title} cover`}
           referrerPolicy="no-referrer"
           loading="lazy"
           className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"

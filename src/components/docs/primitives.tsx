@@ -24,11 +24,23 @@ export function DocPage({
   const { prev, next } = docNeighbors(path);
   return (
     <article className="min-w-0">
-      {group && (
-        <p className="mb-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
-          {group}
-        </p>
-      )}
+      <nav aria-label="Breadcrumb" className="mb-3">
+        <ol className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
+          <li>
+            <Link to="/docs" className="hover:underline">
+              Docs
+            </Link>
+          </li>
+          {group && (
+            <>
+              <li aria-hidden="true">/</li>
+              <li>{group}</li>
+            </>
+          )}
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{title}</li>
+        </ol>
+      </nav>
       <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
         {Icon && (
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
@@ -310,7 +322,7 @@ export function FaqItem({ q, a }: { q: string; a: React.ReactNode }) {
     <details className="group rounded-lg border border-border bg-surface px-4 py-3 open:bg-surface-2">
       <summary className="cursor-pointer list-none text-[15px] font-semibold text-foreground marker:hidden">
         <span className="flex items-center justify-between gap-4">
-          {q}
+          <h3 className="text-[15px] font-semibold">{q}</h3>
           <ArrowRight className="h-4 w-4 shrink-0 text-meta transition group-open:rotate-90" />
         </span>
       </summary>

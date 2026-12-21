@@ -415,6 +415,9 @@ function DocsFooter() {
         >
           GitHub
         </a>
+        <a href="https://qie.digital" className="hover:text-foreground">
+          About QIE Blockchain
+        </a>
       </nav>
     </footer>
   );
