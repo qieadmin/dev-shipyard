@@ -310,12 +310,14 @@ export function RoundButton({
   icon: Icon,
   dot,
   className,
+  disabled,
 }: {
   onClick: () => void;
   label: string;
   icon: Icon;
   dot?: boolean;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -323,8 +325,9 @@ export function RoundButton({
       onClick={onClick}
       title={label}
       aria-label={label}
+      disabled={disabled}
       className={cn(
-        "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-border bg-surface text-foreground/85 transition hover:bg-surface-2 hover:text-foreground",
+        "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-border bg-surface text-foreground/85 transition hover:bg-surface-2 hover:text-foreground disabled:opacity-40",
         className,
       )}
     >

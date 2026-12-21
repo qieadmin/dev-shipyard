@@ -15,7 +15,7 @@ export function llmsTxt(origin: string): string {
   return [
     "# QIE DevStation",
     "",
-    "> DevStation is the AI developer OS for QIE Blockchain. Describe an application in plain language and DevStation writes, tests and helps you launch it on QIE. QIE is the coin. QIE ID is a readable .qie name for a wallet. Sign in with QIE ID where a name is needed.",
+    "> DevStation is the AI developer OS for QIE Blockchain. Build with DevStation's AI, or import code from ChatGPT, Claude, Grok or GitHub, then test, deploy and launch on QIE. QIE is the coin. QIE ID is a readable .qie name for a wallet. Sign in with QIE ID where a name is needed.",
     "",
     "DevStation is built for people with an idea and for developers who want a console. It covers the Coding Agent, LaunchKit, the contract editor, Remix IDE, Routebook, a QIE explorer, the Marketplace, hackathons and the DevStation CLI. Public pages do not require a login.",
     "",

@@ -86,3 +86,19 @@ jobs:
         env:
           DEVSTATION_SANDBOX_RUNTIME: runc
         run: bun test ./src/lib/agent/sandbox-exec.test.ts
+
+  # Every shipped full-stack template: Foundry compiles and tests the
+  # contract, then the page is built. forge-std is cloned by the script.
+  templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (v4.4.0)
+
+      - name: Install Foundry
+        run: |
+          curl -L https://foundry.paradigm.xyz | bash
+          "$HOME/.foundry/bin/foundryup"
+          echo "$HOME/.foundry/bin" >> "$GITHUB_PATH"
+
+      - name: Compile, test and build every template
+        run: node scripts/verify-templates.mjs

@@ -59,3 +59,9 @@ src/lib/orchestrator/agent-server.gen.mjs
 # Playwright output
 test-results/
 playwright-report/
+
+# Full-stack template builds. forge-std is fetched by scripts/verify-templates.mjs.
+templates/lib/
+templates/**/out/
+templates/**/cache/
+templates/**/frontend/tooling/out/

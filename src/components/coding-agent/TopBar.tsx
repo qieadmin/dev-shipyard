@@ -1,8 +1,10 @@
 import {
   Activity,
   Code2,
+  Download,
   Ellipsis,
   Eye,
+  Github,
   LoaderCircle,
   Menu,
   PanelLeftClose,
@@ -74,6 +76,8 @@ export function TopBar({
   onMore,
   onShare,
   onPublish,
+  onPush,
+  onDownload,
 }: {
   project: AppProject;
   mobile: boolean;
@@ -92,6 +96,10 @@ export function TopBar({
   onMore: () => void;
   onShare: () => void;
   onPublish: () => void;
+  /** Push the project to GitHub. Shown in the bar, not only in the menu. */
+  onPush: () => void;
+  /** Download the project as a zip. Shown in the bar, not only in the menu. */
+  onDownload: () => void;
 }) {
   const subtitle = running
     ? "Agent working…"
@@ -114,6 +122,18 @@ export function TopBar({
             {subtitle}
           </p>
         </div>
+        <RoundButton
+          onClick={onPush}
+          label="Push to GitHub"
+          icon={Github}
+          disabled={!fileCount || running}
+        />
+        <RoundButton
+          onClick={onDownload}
+          label="Download as zip"
+          icon={Download}
+          disabled={!fileCount}
+        />
         <RoundButton onClick={onMore} label="Project options" icon={Ellipsis} />
         <button
           onClick={onPublish}
@@ -184,6 +204,24 @@ export function TopBar({
         />
       </div>
 
+      <button
+        onClick={onPush}
+        disabled={!fileCount || running}
+        className={cn(ghostButton, "h-9")}
+        title="Push to GitHub"
+      >
+        <Github className="h-4 w-4" />
+        <span className="hidden xl:inline">Push to GitHub</span>
+      </button>
+      <button
+        onClick={onDownload}
+        disabled={!fileCount}
+        className={cn(ghostButton, "h-9")}
+        title="Download as zip"
+      >
+        <Download className="h-4 w-4" />
+        <span className="hidden xl:inline">Download as zip</span>
+      </button>
       <button onClick={onShare} className={cn(ghostButton, "h-9")} title="Invite builders">
         <Users className="h-4 w-4" />
         <span className="hidden xl:inline">Share</span>

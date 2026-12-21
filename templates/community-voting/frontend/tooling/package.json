@@ -1,0 +1,7 @@
+{
+  "name": "community-voting-ui",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

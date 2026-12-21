@@ -22,6 +22,7 @@ import { Dropdown, MenuItem, RoundButton, primaryButton, secondaryButton } from 
 import { ProjectThumb, RemoteThumb, TemplateThumb } from "./ProjectThumb";
 import {
   templateSnapshot,
+  useBuiltinTemplates,
   useCommunityTemplates,
   type CommunityTemplate,
 } from "@/lib/coding-agent/community-templates";
@@ -97,6 +98,8 @@ export function Landing({
   footer,
   sidebarShown = false,
   onSuggest,
+  onImport,
+  onConnect,
 }: {
   composer: ReactNode;
   below?: ReactNode;
@@ -118,6 +121,10 @@ export function Landing({
   sidebarShown?: boolean;
   /** Put a ready-made ask in the box. */
   onSuggest?: (prompt: string) => void;
+  /** Open the import sheet (GitHub, folder, zip, pasted code). */
+  onImport?: () => void;
+  /** Explain the Phase 2 external-agent connection. */
+  onConnect?: () => void;
 }) {
   const account = useAuth((s) => s.account);
   const recent = [...projects].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -134,6 +141,7 @@ export function Landing({
     [roll, name],
   );
   const community = useCommunityTemplates();
+  const builtins = useBuiltinTemplates();
 
   return (
     <div data-agent-home className="relative h-full overflow-y-auto">
@@ -204,6 +212,24 @@ export function Landing({
           )}
         </div>
         {below && <div className="mt-3">{below}</div>}
+        {(onImport || onConnect) && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {onImport && (
+              <button type="button" onClick={onImport} className={cn(secondaryButton, "h-10 px-4")}>
+                Import project
+              </button>
+            )}
+            {onConnect && (
+              <button
+                type="button"
+                onClick={onConnect}
+                className={cn(secondaryButton, "h-10 px-4")}
+              >
+                Connect your AI
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {recent.length === 0 && (
@@ -288,6 +314,22 @@ export function Landing({
               )
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {builtins.map((t) => (
+                  <TemplateCard
+                    key={t.id}
+                    name={t.name}
+                    blurb={t.blurb}
+                    badge="Full stack"
+                    onOpen={() => onCommunityTemplate(t)}
+                    picture={
+                      <RemoteThumb
+                        name={t.name}
+                        cacheKey={`${t.id}:${t.version}`}
+                        load={() => templateSnapshot(t)}
+                      />
+                    }
+                  />
+                ))}
                 {community.map((t) => (
                   <TemplateCard
                     key={t.id}

@@ -89,32 +89,54 @@ export function useSnapshot(
   return state?.key === key ? state.snap : undefined;
 }
 
-let listed: Promise<CommunityTemplate[]> | null = null;
+export interface TemplateCatalog {
+  community: CommunityTemplate[];
+  builtins: CommunityTemplate[];
+}
 
-export function fetchCommunityTemplates(fresh = false): Promise<CommunityTemplate[]> {
+const emptyCatalog = (): TemplateCatalog => ({ community: [], builtins: [] });
+
+let listed: Promise<TemplateCatalog> | null = null;
+
+export function fetchTemplateCatalog(fresh = false): Promise<TemplateCatalog> {
   if (!listed || fresh) {
     listed = fetch("/api/agent/templates")
       .then((r) => r.json())
-      .then((d: { templates?: CommunityTemplate[] }) =>
-        Array.isArray(d?.templates) ? d.templates : [],
-      )
+      .then((d: { templates?: CommunityTemplate[]; builtins?: CommunityTemplate[] }) => ({
+        community: Array.isArray(d?.templates) ? d.templates : [],
+        builtins: Array.isArray(d?.builtins) ? d.builtins : [],
+      }))
       .catch(() => {
         listed = null;
-        return [];
+        return emptyCatalog();
       });
   }
   return listed;
 }
 
-/** The community templates, in the admin's order (empty until loaded). */
-export function useCommunityTemplates(): CommunityTemplate[] {
+/** Community templates an admin featured, in their order. */
+export function fetchCommunityTemplates(fresh = false): Promise<CommunityTemplate[]> {
+  return fetchTemplateCatalog(fresh).then((catalog) => catalog.community);
+}
+
+function useCatalogList(which: keyof TemplateCatalog): CommunityTemplate[] {
   const [list, setList] = useState<CommunityTemplate[]>([]);
   useEffect(() => {
     let live = true;
-    void fetchCommunityTemplates().then((l) => live && setList(l));
+    void fetchTemplateCatalog().then((catalog) => live && setList(catalog[which]));
     return () => {
       live = false;
     };
-  }, []);
+  }, [which]);
   return list;
+}
+
+/** The community templates, in the admin's order (empty until loaded). */
+export function useCommunityTemplates(): CommunityTemplate[] {
+  return useCatalogList("community");
+}
+
+/** The ten full-stack apps shipped with DevStation. */
+export function useBuiltinTemplates(): CommunityTemplate[] {
+  return useCatalogList("builtins");
 }

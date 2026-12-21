@@ -1,0 +1,7 @@
+{
+  "name": "qusdc-payments-ui",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
