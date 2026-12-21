@@ -25,6 +25,7 @@ export function llmsTxt(origin: string): string {
     `- [Start](${base}/start): Pick a starter, follow a guide, or build from an idea.`,
     `- [Learn](${base}/learn): Guided tutorials for QIE.`,
     `- [Coding Agent](${base}/agent): Build an app from a prompt.`,
+    `- [Explore](${base}/explore): Live apps built with DevStation.`,
     `- [Showcase](${base}/showcase): Live apps built with DevStation.`,
     `- [Marketplace](${base}/launchkit/marketplace): Templates, apps, skills and UI kits.`,
     `- [Explorer](${base}/explorer): Blocks, transactions, addresses and tokens on QIE.`,

@@ -14,6 +14,7 @@ import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DocsRouteImport } from './routes/docs'
+import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ExplorerRouteImport } from './routes/explorer'
 import { Route as HackathonsRouteImport } from './routes/hackathons'
 import { Route as InstallDotshRouteImport } from './routes/install[.]sh'
@@ -214,6 +215,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const DocsRoute = DocsRouteImport.update({
   id: '/docs',
   path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExploreRoute = ExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExplorerRoute = ExplorerRouteImport.update({
@@ -1116,6 +1122,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
   '/docs': typeof DocsRouteWithChildren
+  '/explore': typeof ExploreRoute
   '/explorer': typeof ExplorerRouteWithChildren
   '/hackathons': typeof HackathonsRouteWithChildren
   '/install.sh': typeof InstallDotshRoute
@@ -1298,6 +1305,7 @@ export interface FileRoutesByTo {
   '/activity': typeof ActivityRoute
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
+  '/explore': typeof ExploreRoute
   '/install.sh': typeof InstallDotshRoute
   '/leaderboard': typeof LeaderboardRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -1478,6 +1486,7 @@ export interface FileRoutesById {
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
   '/docs': typeof DocsRouteWithChildren
+  '/explore': typeof ExploreRoute
   '/explorer': typeof ExplorerRouteWithChildren
   '/hackathons': typeof HackathonsRouteWithChildren
   '/install.sh': typeof InstallDotshRoute
@@ -1663,6 +1672,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/dashboard'
     | '/docs'
+    | '/explore'
     | '/explorer'
     | '/hackathons'
     | '/install.sh'
@@ -1845,6 +1855,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/analytics'
     | '/dashboard'
+    | '/explore'
     | '/install.sh'
     | '/leaderboard'
     | '/llms.txt'
@@ -2024,6 +2035,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/dashboard'
     | '/docs'
+    | '/explore'
     | '/explorer'
     | '/hackathons'
     | '/install.sh'
@@ -2208,6 +2220,7 @@ export interface RootRouteChildren {
   AnalyticsRoute: typeof AnalyticsRoute
   DashboardRoute: typeof DashboardRoute
   DocsRoute: typeof DocsRouteWithChildren
+  ExploreRoute: typeof ExploreRoute
   ExplorerRoute: typeof ExplorerRouteWithChildren
   HackathonsRoute: typeof HackathonsRouteWithChildren
   InstallDotshRoute: typeof InstallDotshRoute
@@ -2345,6 +2358,13 @@ declare module '@tanstack/react-router' {
       path: '/docs'
       fullPath: '/docs'
       preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explore': {
+      id: '/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explorer': {
@@ -3818,6 +3838,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyticsRoute: AnalyticsRoute,
   DashboardRoute: DashboardRoute,
   DocsRoute: DocsRouteWithChildren,
+  ExploreRoute: ExploreRoute,
   ExplorerRoute: ExplorerRouteWithChildren,
   HackathonsRoute: HackathonsRouteWithChildren,
   InstallDotshRoute: InstallDotshRoute,

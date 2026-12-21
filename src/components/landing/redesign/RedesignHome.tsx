@@ -203,7 +203,7 @@ function Header() {
     { label: "Why blockchain", href: "#why-blockchain" },
     { label: "Templates", href: "#use-cases" },
     { label: "FAQ", href: "#faq" },
-    { label: "Explore", href: "/showcase" },
+    { label: "Explore", href: "/explore" },
     { label: "My Apps", href: AGENT },
   ];
   return (
@@ -732,7 +732,7 @@ function ClosingCta() {
           <a href="#top" className="h-btn px-6 text-[15px]" style={{ height: 48 }}>
             Describe your idea <ArrowRight className="h-4 w-4" aria-hidden />
           </a>
-          <a href="/showcase" className="h-btn-ghost px-6 text-[15px]" style={{ height: 48 }}>
+          <a href="/explore" className="h-btn-ghost px-6 text-[15px]" style={{ height: 48 }}>
             <Compass className="h-4 w-4" aria-hidden /> Explore apps
           </a>
         </div>
