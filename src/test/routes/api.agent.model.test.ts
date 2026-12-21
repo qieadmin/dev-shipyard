@@ -208,8 +208,8 @@ describe("/api/model, premium metering", () => {
     expect(settle?.body.p_id).toBe(7);
     expect(settle?.body.p_output).toBe(100);
     expect(Number(settle?.body.p_cost)).toBeLessThan(Number(reserve?.body.p_cost));
-    // Charged at the model's price plus the margin (1.25 by default).
-    expect(Number(settle?.body.p_billed)).toBeCloseTo(Number(settle?.body.p_cost) * 1.25, 6);
+    // Charged at the model's price plus the margin (1.4 by default).
+    expect(Number(settle?.body.p_billed)).toBeCloseTo(Number(settle?.body.p_cost) * 1.4, 6);
   });
 
   it("keeps a charge on a call cut off midway", async () => {

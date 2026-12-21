@@ -34,6 +34,7 @@ import { CONNECT_AI_PARAGRAPHS, CONNECT_AI_PHASE, CONNECT_AI_TITLE } from "@/lib
 import { CODING_AGENT_URL, consoleHref, docsHref } from "@/lib/site-hosts";
 import { HOME_FAQS } from "@/lib/seo/faqs";
 import { BUILTIN_TEMPLATES } from "@/lib/templates/builtin-catalog";
+import { Pricing } from "./Pricing";
 import "./home.css";
 
 // The public homepage. The hero is "Your idea. Your app. Any AI." The prompt
@@ -202,6 +203,7 @@ function Header() {
   const links = [
     { label: "Why blockchain", href: "#why-blockchain" },
     { label: "Templates", href: "#use-cases" },
+    { label: "Pricing", href: "#pricing" },
     { label: "FAQ", href: "#faq" },
     { label: "Explore", href: "/explore" },
     { label: "My Apps", href: AGENT },
@@ -749,6 +751,7 @@ const FOOTER: Array<{ title: string; links: Array<[string, string]> }> = [
       ["My Apps", AGENT],
       ["Templates", `${AGENT}${AGENT.includes("?") ? "&" : "?"}tab=templates`],
       ["Console", consoleHref()],
+      ["Pricing", "#pricing"],
     ],
   },
   {
@@ -835,6 +838,7 @@ export function RedesignHome() {
           <UseCases />
           <Scenarios pick={pick} />
           <HowItWorks />
+          <Pricing />
           <Faq />
           <ClosingCta />
         </main>

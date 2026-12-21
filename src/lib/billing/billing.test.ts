@@ -33,28 +33,38 @@ describe("the economics", () => {
   it("has sound defaults, each one changeable without code", () => {
     const d = billingConfig({});
     expect(d).toMatchObject({
-      markup: 1.25,
+      markup: 1.4,
       freeDailyUsd: 0.5,
-      proFreeDailyUsd: 5,
-      proPriceUsd: 20,
-      proIncludedUsd: 20,
+      proFreeDailyUsd: 0.5,
+      proPriceUsd: 19,
+      proIncludedUsd: 14,
+      qieBonusPercent: 20,
+      topUps: [5, 10, 25, 50, 100],
       providers: [],
     });
+    expect(publicBillingConfig({}).qieBonusPercent).toBe(20);
     const c = billingConfig({
-      BILLING_MARKUP: "1.4",
+      BILLING_MARKUP: "1.5",
       FREE_DAILY_USD: "unlimited",
       PRO_PRICE_USD: "29",
+      PRO_INCLUDED_CREDIT_USD: "12",
+      PRO_FREE_DAILY_USD: "1",
+      QIE_TOPUP_BONUS_PERCENT: "25",
       AGENT_PAYMENTS_ENABLED: "true",
       STRIPE_SECRET_KEY: "sk",
       STRIPE_WEBHOOK_SECRET: "whsec",
       PAYSTACK_SECRET_KEY: "psk",
     });
-    expect(c.markup).toBe(1.4);
+    expect(c.markup).toBe(1.5);
     expect(c.freeDailyUsd).toBeNull();
     expect(c.proPriceUsd).toBe(29);
+    expect(c.proIncludedUsd).toBe(12);
+    expect(c.proFreeDailyUsd).toBe(1);
+    expect(c.qieBonusPercent).toBe(25);
     expect(c.providers).toEqual(["stripe", "paystack"]);
     // A margin below cost would lose money on every call: never under 1.
     expect(billingConfig({ BILLING_MARKUP: "0.5" }).markup).toBe(1);
+    expect(billingConfig({ QIE_TOPUP_BONUS_PERCENT: "250" }).qieBonusPercent).toBe(100);
   });
 
   it("offers no way to pay while payments are switched off, whatever keys are set", () => {
@@ -305,7 +315,7 @@ describe("payments becoming credit and Pro", () => {
       ["in_1", "pro", "subscription", "sub_1"],
       ["in_2", "pro", "subscription", "sub_1"],
     ]);
-    expect(applied[0].p_included).toBe(20);
+    expect(applied[0].p_included).toBe(14);
     expect(applied[0].p_period_end).toBe(new Date(end * 1000).toISOString());
   });
 

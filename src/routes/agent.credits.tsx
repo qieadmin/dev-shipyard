@@ -51,6 +51,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useProjects } from "@/lib/coding-agent/projects";
 import { showFreeQwenLine } from "@/lib/billing/launch-credit";
+import { qieBonusCreditUsd } from "@/lib/billing/qie-bonus";
 import { cn } from "@/lib/utils";
 
 // An account's credit, plan and usage, laid out the way a model provider's
@@ -238,6 +239,9 @@ function CreditsPage() {
                 : "Models are paid from credit"}{" "}
               at the model&apos;s own price
               {billing ? ` plus ${Math.round((billing.markup - 1) * 100)}%` : ""}.
+              {billing
+                ? ` Pay in QIE coins for +${billing.qieBonusPercent ?? 20}% bonus credits (for example, $10 in QIE gives ${usd(qieBonusCreditUsd(10, billing.qieBonusPercent ?? 20))} of build credits).`
+                : ""}
             </p>
           </div>
           <Balance
@@ -578,6 +582,9 @@ function Plans({
           ? `Each call at the model's price + ${margin}%`
           : "Each call at the model's price",
         "Credit never expires",
+        billing
+          ? `Pay in QIE coins for +${billing.qieBonusPercent ?? 20}% bonus credits`
+          : "Pay in QIE coins for bonus credits",
         free ? "Keeps Qwen going past the free allowance" : "Pays for Qwen and every other model",
       ],
     },
@@ -595,7 +602,10 @@ function Plans({
         proFree === null || proFree === undefined
           ? "Unlimited free Qwen"
           : `${cents(proFree)} of free Qwen use a day`,
-        "Every model, longer runs",
+        "Priority builds and GitHub sync",
+        billing
+          ? `Top-ups paid in QIE coins get +${billing.qieBonusPercent ?? 20}% bonus credits`
+          : "Top-ups paid in QIE coins get bonus credits",
         "Cancel any time",
       ],
     },
@@ -711,7 +721,9 @@ function Plans({
 }
 
 function AddCredit({ billing, onClose }: { billing: BillingConfig; onClose: () => void }) {
-  const [amount, setAmount] = useState<number>(billing.topUps[1] ?? billing.topUps[0] ?? 25);
+  const [amount, setAmount] = useState<number>(
+    billing.topUps.includes(25) ? 25 : (billing.topUps[0] ?? 25),
+  );
   const [custom, setCustom] = useState("");
   const [provider, setProvider] = useState(billing.providers[0]);
   const [busy, setBusy] = useState(false);
@@ -732,9 +744,10 @@ function AddCredit({ billing, onClose }: { billing: BillingConfig; onClose: () =
     <Modal title="Add credit" icon={Wallet} onClose={onClose}>
       <p className="text-[13px] text-muted-foreground">
         Credit pays for every model call past the free allowance, at the model&apos;s price plus{" "}
-        {Math.round((billing.markup - 1) * 100)}%. It never expires.
+        {Math.round((billing.markup - 1) * 100)}%. It never expires. Pay in QIE coins for +
+        {billing.qieBonusPercent ?? 20}% bonus credits. QIE coin checkout is launching soon.
       </p>
-      <div className="mt-4 grid grid-cols-4 gap-2">
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
         {billing.topUps.map((t) => (
           <button
             key={t}
