@@ -3,7 +3,7 @@ import { LogoAnimation } from "./LogoLoader";
 
 /**
  * DevStation's loading state, the one the explorer has always used: the
- * animated mark on its tile with a short label beside it. Use it wherever a
+ * official mark with a short label beside it. Use it wherever a
  * page, panel, list or card is waiting for data. Buttons keep their own small
  * spinner, since a tile would not fit inside one.
  */
