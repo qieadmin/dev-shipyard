@@ -174,14 +174,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+function isExplorePath(pathname: string) {
+  return pathname === "/explore" || pathname === "/showcase";
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   // This request's script nonce (server.ts), so the theme script below is one
   // the Content-Security-Policy names. TanStack's own scripts carry it too.
   const nonce = useRouter().options.ssr?.nonce;
+  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const explore = isExplorePath(pathname);
   return (
     // suppressHydrationWarning: the inline script below switches the class to
     // the saved theme before React hydrates, on purpose.
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" className={explore ? "dark ds-explore" : "dark"} suppressHydrationWarning>
       <head>
         {/* Apply the persisted theme before paint to avoid a flash of dark.
             suppressHydrationWarning: browsers hide a nonce from the DOM, so
@@ -193,7 +199,8 @@ function RootShell({ children }: { children: ReactNode }) {
             __html:
               "try{if(localStorage.getItem('devstation-theme')==='light'){document.documentElement.classList.add('light');document.documentElement.classList.remove('dark')}}catch(e){}" +
               "try{var w=Number(localStorage.getItem('devstation-sidebar-w'));if(w>=200&&w<=420)document.documentElement.style.setProperty('--sidebar-w',w+'px')}catch(e){}" +
-              "try{if(localStorage.getItem('devstation-sidebar-collapsed')==='1')document.documentElement.dataset.rail='closed'}catch(e){}",
+              "try{if(localStorage.getItem('devstation-sidebar-collapsed')==='1')document.documentElement.dataset.rail='closed'}catch(e){}" +
+              "try{var p=location.pathname;if(p==='/explore'||p==='/showcase')document.documentElement.classList.add('ds-explore')}catch(e){}",
           }}
         />
         <HeadContent />
@@ -211,6 +218,7 @@ function RootComponent() {
   const hydrateTheme = useTheme((s) => s.hydrate);
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isLanding = pathname === "/";
+  const isExplore = isExplorePath(pathname);
   // The docs are their own site, with their own header and navigation, rather
   // than a page inside the console's sidebar.
   const isDocs = pathname === "/docs" || pathname.startsWith("/docs/");
@@ -226,6 +234,11 @@ function RootComponent() {
   useEffect(() => {
     document.documentElement.classList.toggle("agent-app", isAgent);
   }, [isAgent]);
+
+  // Explore uses the homepage violet tokens (styles.css, html.ds-explore).
+  useEffect(() => {
+    document.documentElement.classList.toggle("ds-explore", isExplore);
+  }, [isExplore]);
 
   // A page transition cut short by the next navigation rejects with an
   // AbortError ("Transition was skipped"). That is expected, not a failure.

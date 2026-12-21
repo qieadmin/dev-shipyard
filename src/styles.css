@@ -842,3 +842,70 @@ html.agent-app:not(.light) {
     pointer-events: auto;
   }
 }
+
+/*
+ * Explore (/explore, and the same gallery at /showcase) uses the homepage's
+ * dark-violet palette so leaving `/` does not jump to the console's grey
+ * #191919 tokens. Scoped to html.ds-explore in the dark theme; the light
+ * theme keeps its own tokens. The console rail, cards, search and buttons
+ * all read these tokens, so the shared shell follows without a second skin.
+ */
+html.ds-explore:not(.light) {
+  --background: #0b0720;
+  --surface: #120c2e;
+  --surface-2: #1a1340;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: #120c2e;
+  --ring: #b9a6ee;
+
+  --foreground: #f5f2ff;
+  --muted: #1a1340;
+  --muted-foreground: #cfc7e6;
+  --meta: #a99fc8;
+
+  --card: #120c2e;
+  --card-foreground: #f5f2ff;
+  --popover: #161033;
+  --popover-foreground: #f5f2ff;
+
+  --primary: #6f4bb8;
+  --primary-foreground: #ffffff;
+  --primary-hover: #7d55c7;
+
+  --secondary: #1a1340;
+  --secondary-foreground: #f5f2ff;
+
+  --accent: #6f4bb8;
+  --accent-foreground: #ffffff;
+
+  --sidebar: #100a28;
+  --sidebar-foreground: #f5f2ff;
+
+  color-scheme: dark;
+}
+
+html.ds-explore:not(.light) body {
+  background-color: #0b0720;
+  background-image:
+    radial-gradient(620px 420px at -8% -12%, rgba(120, 65, 194, 0.38), transparent 70%),
+    radial-gradient(520px 380px at 108% -8%, rgba(213, 38, 138, 0.22), transparent 70%),
+    radial-gradient(480px 360px at 42% 18%, rgba(59, 42, 143, 0.28), transparent 72%);
+  background-attachment: fixed;
+}
+
+html.ds-explore:not(.light) ::selection {
+  background: rgba(213, 38, 138, 0.45);
+  color: #f5f2ff;
+}
+
+html.ds-explore:not(.light) :focus-visible {
+  outline-color: #b9a6ee;
+}
+
+html.ds-explore:not(.light) .console-rail,
+html.ds-explore:not(.light) .console-main > header {
+  background-color: rgba(16, 10, 40, 0.82);
+  border-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}

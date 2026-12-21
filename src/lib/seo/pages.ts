@@ -56,6 +56,11 @@ const CONSOLE_PAGES: Record<string, PageSeo> = {
     description: "Live apps built with DevStation on QIE.",
     ogType: "website",
   },
+  "/explore": {
+    title: "Explore: DevStation",
+    description: "Live apps built with DevStation on QIE.",
+    ogType: "website",
+  },
   "/launchkit/marketplace": {
     title: "Marketplace: DevStation",
     description:

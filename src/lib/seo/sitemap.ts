@@ -22,6 +22,7 @@ export const SITEMAP_ROUTES: Record<HostKind, string[]> = {
     "/activity",
     "/leaderboard",
     "/showcase",
+    "/explore",
     "/launchkit/marketplace",
     "/launchkit/marketplace/sell",
     "/launchkit/editor",

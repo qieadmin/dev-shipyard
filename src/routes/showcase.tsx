@@ -17,7 +17,7 @@ export const Route = createFileRoute("/showcase")({
       { name: "description", content: "Live apps built with DevStation on QIE." },
     ],
   }),
-  component: ShowcasePage,
+  component: () => <ShowcasePage heading="Showcase" />,
 });
 
 const PUBLISH_TO = "/launchkit/apps";
@@ -27,7 +27,7 @@ const SEARCH_FROM = 7;
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-function ShowcasePage() {
+export function ShowcasePage({ heading = "Showcase" }: { heading?: string }) {
   const apps = useQuery({
     queryKey: ["showcase-apps"],
     staleTime: 60_000,
@@ -44,11 +44,14 @@ function ShowcasePage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <div className="relative mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Showcase
+          <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-primary">
+            DevStation
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            {heading}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">
             Live apps built with DevStation.
@@ -81,7 +84,7 @@ function PublishButton({ className }: { className?: string }) {
     <Link
       to={PUBLISH_TO}
       className={cn(
-        "inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover",
+        "inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[0_8px_24px_-10px_rgba(111,75,184,0.9)] transition hover:bg-primary-hover",
         focusRing,
         className,
       )}
@@ -116,7 +119,7 @@ function AppGrid({ apps }: { apps: ShowcaseApp[] }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search apps"
             className={cn(
-              "h-9 w-full rounded-md border border-border bg-surface pl-9 pr-9 text-sm text-foreground placeholder:text-meta",
+              "h-9 w-full rounded-xl border border-border bg-surface/80 pl-9 pr-9 text-sm text-foreground placeholder:text-meta backdrop-blur",
               "focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
               "[&::-webkit-search-cancel-button]:hidden",
             )}
@@ -171,7 +174,7 @@ function Cover({ app }: { app: ShowcaseApp }) {
   return (
     <div
       aria-hidden
-      className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-border transition group-hover:border-primary/50 sm:aspect-[16/9]"
+      className="relative flex aspect-square items-center justify-center overflow-hidden rounded-[18px] border border-border bg-surface/70 shadow-[0_18px_40px_-28px_rgba(111,75,184,0.45)] backdrop-blur transition group-hover:border-primary/50 sm:aspect-[16/9]"
       style={{
         background: `linear-gradient(${angle}deg, hsl(${hueA} 45% 16%), hsl(${hueB} 55% 28%))`,
       }}
@@ -265,7 +268,7 @@ function ErrorState({
         onClick={onRetry}
         disabled={retrying}
         className={cn(
-          "mt-4 inline-flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-primary/60 hover:text-primary disabled:opacity-60",
+          "mt-4 inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition hover:border-primary/60 hover:text-primary disabled:opacity-60",
           focusRing,
         )}
       >
