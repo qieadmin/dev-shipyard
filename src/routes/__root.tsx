@@ -24,18 +24,36 @@ import { crossHostTarget } from "@/lib/site-hosts";
 import { currentHost } from "@/lib/current-host";
 import { installChunkReload } from "@/lib/chunk-reload";
 import { PUBLIC_SITE_URL } from "@/lib/site-hosts";
+import { jsonLdGraph } from "@/lib/seo/jsonld";
+import { canonicalHref, seoOrigin, seoPath } from "@/lib/seo/origin";
+import { HOME_DESCRIPTION, HOME_TITLE, pageSeo } from "@/lib/seo/pages";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center font-mono">
-        <h1 className="text-7xl font-bold text-primary">404</h1>
-        <p className="mt-4 text-muted-foreground">Route not found in DevStation.</p>
-        <a href="/" className="mt-6 inline-block text-primary hover:underline">
-          {"> return to overview"}
-        </a>
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <p className="font-mono text-sm uppercase tracking-[0.14em] text-primary">404</p>
+        <h1 className="mt-3 text-3xl font-bold text-foreground">Page not found</h1>
+        <p className="mt-4 text-muted-foreground">
+          That address is not a DevStation page. Open the home page, the docs, or the console to
+          keep going.
+        </p>
+        <nav
+          aria-label="Helpful links"
+          className="mt-6 flex flex-wrap items-center justify-center gap-4"
+        >
+          <a href="/" className="text-primary hover:underline">
+            DevStation home
+          </a>
+          <a href="/docs" className="text-primary hover:underline">
+            Docs
+          </a>
+          <a href="/learn" className="text-primary hover:underline">
+            Learn
+          </a>
+        </nav>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -67,60 +85,74 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "DevStation: The AI Developer OS for QIE and Web3" },
-      // PWA: installable as an app ("Add to Home Screen").
-      { name: "theme-color", content: "#191919" },
-      { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "DevStation" },
-      { name: "application-name", content: "DevStation" },
-      {
-        name: "description",
-        content:
-          "The AI Developer OS for QIE and Web3. Describe what you want built and DevStation writes, tests, deploys and verifies the contracts, then generates the app.",
-      },
-      { property: "og:title", content: "DevStation: The AI Developer OS for QIE and Web3" },
-      {
-        property: "og:description",
-        content:
-          "The AI Developer OS for QIE and Web3. Describe what you want built and DevStation writes, tests, deploys and verifies the contracts, then generates the app.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "DevStation: The AI Developer OS for QIE and Web3" },
-      {
-        name: "twitter:description",
-        content:
-          "The AI Developer OS for QIE and Web3. Describe what you want built and DevStation writes, tests, deploys and verifies the contracts, then generates the app.",
-      },
-      {
-        property: "og:image",
-        content: `${PUBLIC_SITE_URL}/og-image.png`,
-      },
-      {
-        name: "twitter:image",
-        content: `${PUBLIC_SITE_URL}/og-image.png`,
-      },
-    ],
-    links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-      { rel: "icon", type: "image/png", sizes: "192x192", href: "/icon-192.png" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Albert+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap",
-      },
-    ],
-  }),
+  head: () => {
+    let pathname = "/";
+    let origin = PUBLIC_SITE_URL;
+    try {
+      pathname = seoPath();
+      origin = seoOrigin();
+    } catch {
+      /* head can run before a request is bound; fall back to the public site */
+    }
+    const seo = pageSeo(pathname);
+    const canonical = canonicalHref(pathname, origin);
+    const image = `${origin.replace(/\/+$/, "")}/og-image.png`;
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        { title: seo.title || HOME_TITLE },
+        // PWA: installable as an app ("Add to Home Screen").
+        { name: "theme-color", content: "#191919" },
+        { name: "mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+        { name: "apple-mobile-web-app-title", content: "DevStation" },
+        { name: "application-name", content: "DevStation" },
+        {
+          name: "description",
+          content: seo.description || HOME_DESCRIPTION,
+        },
+        { property: "og:title", content: seo.title || HOME_TITLE },
+        {
+          property: "og:description",
+          content: seo.description || HOME_DESCRIPTION,
+        },
+        { property: "og:type", content: seo.ogType },
+        { property: "og:url", content: canonical },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: seo.title || HOME_TITLE },
+        {
+          name: "twitter:description",
+          content: seo.description || HOME_DESCRIPTION,
+        },
+        {
+          property: "og:image",
+          content: image,
+        },
+        {
+          name: "twitter:image",
+          content: image,
+        },
+        { "script:ld+json": jsonLdGraph(pathname, origin) },
+      ],
+      links: [
+        { rel: "canonical", href: canonical },
+        { rel: "icon", href: "/favicon.ico" },
+        { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+        { rel: "icon", type: "image/png", sizes: "192x192", href: "/icon-192.png" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+        { rel: "manifest", href: "/manifest.webmanifest" },
+        { rel: "stylesheet", href: appCss },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Albert+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap",
+        },
+      ],
+    };
+  },
   // A page asked for on the wrong hostname goes to the one that serves it:
   // devstation.online/overview to the console, a docs page on the console to
   // docs.devstation.online. Does nothing without a root domain configured.

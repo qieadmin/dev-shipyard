@@ -53,7 +53,7 @@ export function TeamAvatar({
       <span className={cn(box, "bg-surface-2")} aria-hidden>
         <img
           src={logo}
-          alt=""
+          alt={`${name} logo`}
           referrerPolicy="no-referrer"
           loading="lazy"
           onError={() => setBroken(logo)}

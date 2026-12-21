@@ -47,9 +47,21 @@ export function PageHeader({
           </button>
         )}
         {breadcrumb && breadcrumb.length > 0 && (
-          <div className="font-mono text-[10.5px] uppercase tracking-wider text-meta">
-            {breadcrumb.join(" / ")}
-          </div>
+          <nav
+            aria-label="Breadcrumb"
+            className="font-mono text-[10.5px] uppercase tracking-wider text-meta"
+          >
+            <ol className="flex flex-wrap items-center gap-1">
+              {breadcrumb.map((crumb, i) => (
+                <li key={`${crumb}-${i}`} className="flex items-center gap-1">
+                  {i > 0 && <span aria-hidden="true">/</span>}
+                  <span aria-current={i === breadcrumb.length - 1 ? "page" : undefined}>
+                    {crumb}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </nav>
         )}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">

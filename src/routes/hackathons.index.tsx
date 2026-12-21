@@ -638,13 +638,13 @@ function ResultRow({ r, carrying }: { r: Row; carrying: Carry | null }) {
               {/* The wide banner on phones, the square tile beside the text. */}
               <img
                 src={r.banner}
-                alt=""
+                alt={`${r.title} banner`}
                 loading="lazy"
                 className="aspect-[16/9] w-full object-cover sm:hidden"
               />
               <img
                 src={r.tile}
-                alt=""
+                alt={`${r.title} tile`}
                 loading="lazy"
                 className="hidden h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] sm:block"
               />

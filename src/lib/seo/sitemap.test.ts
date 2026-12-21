@@ -1,7 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { robotsTxt, SITEMAP_ROUTES, sitemapUrls, sitemapXml } from "./sitemap";
+import { robotsTxt, SITEMAP_LASTMOD, SITEMAP_ROUTES, sitemapUrls, sitemapXml } from "./sitemap";
+import { llmsTxt } from "./llms";
+import { jsonLdGraph } from "./jsonld";
+import { canonicalHref } from "./origin";
+import { HOME_FAQS } from "./faqs";
 
 const ROOT = "devstation.online";
 
@@ -53,9 +57,43 @@ describe("sitemap", () => {
   it("writes valid, escaped XML and a robots file that points at it", () => {
     const xml = sitemapXml(["https://a.test/?x=1&y=2"]);
     expect(xml).toContain("<loc>https://a.test/?x=1&amp;y=2</loc>");
+    expect(xml).toContain(`<lastmod>${SITEMAP_LASTMOD}</lastmod>`);
     expect(xml.startsWith('<?xml version="1.0"')).toBe(true);
-    expect(robotsTxt("https://docs.devstation.online/")).toContain(
-      "Sitemap: https://docs.devstation.online/sitemap.xml",
+    const robots = robotsTxt("https://docs.devstation.online/");
+    expect(robots).toContain("Sitemap: https://docs.devstation.online/sitemap.xml");
+    for (const bot of ["Googlebot", "OAI-SearchBot", "GPTBot", "ClaudeBot", "PerplexityBot"]) {
+      expect(robots).toContain(`User-agent: ${bot}`);
+    }
+  });
+});
+
+describe("seo extras", () => {
+  it("builds a homepage canonical and per-page canonicals", () => {
+    expect(canonicalHref("/", "https://devstation.qie.digital")).toBe(
+      "https://devstation.qie.digital/",
     );
+    expect(canonicalHref("/docs/faq", "https://devstation.qie.digital")).toBe(
+      "https://devstation.qie.digital/docs/faq",
+    );
+  });
+
+  it("serves llms.txt that names DevStation and key docs", () => {
+    const text = llmsTxt("https://devstation.qie.digital");
+    expect(text.startsWith("# QIE DevStation")).toBe(true);
+    expect(text).toContain("https://devstation.qie.digital/docs/quickstart");
+    expect(text).toContain("[About QIE Blockchain](https://qie.digital)");
+    expect(text).not.toMatch(/QIE Pass|Galaxi|Sumsub|BitMart|6 chains/i);
+  });
+
+  it("emits valid JSON-LD with FAQPage on pages that show FAQs", () => {
+    const home = jsonLdGraph("/", "https://devstation.qie.digital");
+    const types = (home["@graph"] as Array<{ "@type": string }>).map((n) => n["@type"]);
+    expect(types).toEqual(["Organization", "WebSite", "BreadcrumbList", "FAQPage"]);
+    expect(JSON.stringify(home)).toContain(HOME_FAQS[0].q);
+    expect(JSON.stringify(home)).not.toMatch(/Juan/i);
+
+    const docs = jsonLdGraph("/docs/quickstart", "https://devstation.qie.digital");
+    const docTypes = (docs["@graph"] as Array<{ "@type": string }>).map((n) => n["@type"]);
+    expect(docTypes).toEqual(["Organization", "WebSite", "BreadcrumbList"]);
   });
 });

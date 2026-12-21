@@ -390,7 +390,11 @@ function AppDetail() {
             <>
               <Row label="Signed in as">
                 <span className="flex items-center justify-end gap-1.5">
-                  <img src={gh.user.avatarUrl} alt="" className="h-4 w-4 rounded-full" />
+                  <img
+                    src={gh.user.avatarUrl}
+                    alt={`${gh.user.login} avatar`}
+                    className="h-4 w-4 rounded-full"
+                  />
                   {gh.user.login}
                 </span>
               </Row>

@@ -18,6 +18,7 @@ import { Route as ExplorerRouteImport } from './routes/explorer'
 import { Route as HackathonsRouteImport } from './routes/hackathons'
 import { Route as InstallDotshRouteImport } from './routes/install[.]sh'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as OverviewRouteImport } from './routes/overview'
 import { Route as RemixPluginRouteImport } from './routes/remix-plugin'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -233,6 +234,11 @@ const InstallDotshRoute = InstallDotshRouteImport.update({
 const LeaderboardRoute = LeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OverviewRoute = OverviewRouteImport.update({
@@ -1114,6 +1120,7 @@ export interface FileRoutesByFullPath {
   '/hackathons': typeof HackathonsRouteWithChildren
   '/install.sh': typeof InstallDotshRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/overview': typeof OverviewRoute
   '/remix-plugin': typeof RemixPluginRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1293,6 +1300,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/install.sh': typeof InstallDotshRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/overview': typeof OverviewRoute
   '/remix-plugin': typeof RemixPluginRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1474,6 +1482,7 @@ export interface FileRoutesById {
   '/hackathons': typeof HackathonsRouteWithChildren
   '/install.sh': typeof InstallDotshRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/overview': typeof OverviewRoute
   '/remix-plugin': typeof RemixPluginRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1658,6 +1667,7 @@ export interface FileRouteTypes {
     | '/hackathons'
     | '/install.sh'
     | '/leaderboard'
+    | '/llms.txt'
     | '/overview'
     | '/remix-plugin'
     | '/robots.txt'
@@ -1837,6 +1847,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/install.sh'
     | '/leaderboard'
+    | '/llms.txt'
     | '/overview'
     | '/remix-plugin'
     | '/robots.txt'
@@ -2017,6 +2028,7 @@ export interface FileRouteTypes {
     | '/hackathons'
     | '/install.sh'
     | '/leaderboard'
+    | '/llms.txt'
     | '/overview'
     | '/remix-plugin'
     | '/robots.txt'
@@ -2200,6 +2212,7 @@ export interface RootRouteChildren {
   HackathonsRoute: typeof HackathonsRouteWithChildren
   InstallDotshRoute: typeof InstallDotshRoute
   LeaderboardRoute: typeof LeaderboardRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   OverviewRoute: typeof OverviewRoute
   RemixPluginRoute: typeof RemixPluginRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -2360,6 +2373,13 @@ declare module '@tanstack/react-router' {
       path: '/leaderboard'
       fullPath: '/leaderboard'
       preLoaderRoute: typeof LeaderboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/overview': {
@@ -3802,6 +3822,7 @@ const rootRouteChildren: RootRouteChildren = {
   HackathonsRoute: HackathonsRouteWithChildren,
   InstallDotshRoute: InstallDotshRoute,
   LeaderboardRoute: LeaderboardRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   OverviewRoute: OverviewRoute,
   RemixPluginRoute: RemixPluginRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

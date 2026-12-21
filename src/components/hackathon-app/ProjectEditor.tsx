@@ -329,7 +329,7 @@ export function ProjectEditor({ project }: { project?: ProjectView }) {
               >
                 <img
                   src={u}
-                  alt=""
+                  alt={i === 0 ? "Project cover image" : `Project image ${i + 1}`}
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="h-full w-full object-cover"

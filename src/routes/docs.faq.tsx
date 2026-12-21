@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HelpCircle } from "lucide-react";
 import { DocPage, H2, FaqItem, DocLink, C } from "@/components/docs/primitives";
+import { DOCS_FAQS } from "@/lib/seo/faqs";
+
+const faq = (q: string) => DOCS_FAQS.find((item) => item.q === q)?.a ?? q;
 
 export const Route = createFileRoute("/docs/faq")({
   head: () => ({ meta: [{ title: "FAQ · DevStation Docs" }] }),
@@ -12,10 +15,7 @@ function Faq() {
     <DocPage title="FAQ" icon={HelpCircle} intro="Common questions about DevStation.">
       <H2>General</H2>
       <div className="space-y-2">
-        <FaqItem
-          q="Is DevStation free?"
-          a="The console is free. You pay the network's gas for transactions you send, the price of anything you buy on the Marketplace, and your AI provider for the model calls you make."
-        />
+        <FaqItem q="Is DevStation free?" a={faq("Is DevStation free?")} />
         <FaqItem
           q="Do I need to install anything?"
           a={
@@ -26,10 +26,7 @@ function Faq() {
             </>
           }
         />
-        <FaqItem
-          q="Do I need an account?"
-          a="No. Your wallet is your account. Deployments, purchases, listings and your profile belong to it."
-        />
+        <FaqItem q="Do I need an account?" a={faq("Do I need an account?")} />
         <FaqItem
           q="Which networks are supported?"
           a={
@@ -42,21 +39,15 @@ function Faq() {
 
       <H2>Data</H2>
       <div className="space-y-2">
-        <FaqItem
-          q="Where are my deployments stored?"
-          a="In the onchain ProjectRegistry, against the wallet that deployed them. That is why they show up in any browser you connect the wallet in."
-        />
+        <FaqItem q="Where are my deployments stored?" a={faq("Where are my deployments stored?")} />
         <FaqItem
           q="How are total contracts and builders counted?"
-          a="Total contracts is the ProjectRegistry's onchain counter on each network, added up. Builders is the number of distinct wallets that have recorded a deployment."
+          a={faq("How are total contracts and builders counted?")}
         />
-        <FaqItem
-          q="Where are the apps I build kept?"
-          a="In your browser while you build them. Publish an app, push it to GitHub, or list it on the Marketplace to keep a copy somewhere else."
-        />
+        <FaqItem q="Where are the apps I build kept?" a={faq("Where are the apps I build kept?")} />
         <FaqItem
           q="Can a leaderboard position or dashboard stat be faked?"
-          a="No. They are computed from onchain records. Reverted transactions are excluded, and nothing on a profile can be edited by hand."
+          a={faq("Can a leaderboard position or dashboard stat be faked?")}
         />
       </div>
 
@@ -64,24 +55,15 @@ function Faq() {
       <div className="space-y-2">
         <FaqItem
           q="What does DevStation take from a sale?"
-          a="5% of purchases and per-deploy payments. Tips go to the creator in full."
+          a={faq("What does DevStation take from a sale?")}
         />
-        <FaqItem
-          q="Which currencies can I use?"
-          a="QIE and QUSDC, on QIE Mainnet. The creator chooses one per listing."
-        />
-        <FaqItem
-          q="I bought something. Where is it?"
-          a="In your Library on the Marketplace. Access is checked on chain, so it follows your wallet."
-        />
+        <FaqItem q="Which currencies can I use?" a={faq("Which currencies can I use?")} />
+        <FaqItem q="I bought something. Where is it?" a={faq("I bought something. Where is it?")} />
       </div>
 
       <H2>CLI</H2>
       <div className="space-y-2">
-        <FaqItem
-          q="Does my code leave my machine?"
-          a="Only what is sent to the model provider you chose, as part of the conversation. Sessions, the index and memory stay in the workspace."
-        />
+        <FaqItem q="Does my code leave my machine?" a={faq("Does my code leave my machine?")} />
         <FaqItem
           q="npm install -g devstation installed something else."
           a={
@@ -91,10 +73,7 @@ function Faq() {
             </>
           }
         />
-        <FaqItem
-          q="Can it push to my repository?"
-          a="No. It can propose a pull request that you approve, but it cannot push or merge on its own."
-        />
+        <FaqItem q="Can it push to my repository?" a={faq("Can it push to my repository?")} />
       </div>
     </DocPage>
   );

@@ -31,7 +31,7 @@ export function PluginMonogram({
       >
         <img
           src={logo}
-          alt=""
+          alt={`${manifest.name} logo`}
           width={Math.round(size * 0.8)}
           height={Math.round(size * 0.8)}
           className="object-contain"

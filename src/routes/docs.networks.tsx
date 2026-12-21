@@ -91,7 +91,7 @@ function Networks() {
       <Bullets
         items={[
           <>
-            QIE: <ExternalLink href="https://www.swap.dex.qie.digital/swap">QIE DEX</ExternalLink>
+            QIE: <ExternalLink href="https://www.swap.dex.qie.digital/swap">QIEDEX</ExternalLink>
           </>,
         ]}
       />

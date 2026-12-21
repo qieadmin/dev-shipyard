@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { LogoMark } from "@/components/shared/Logo";
 import { CODING_AGENT_URL, consoleHref, docsHref } from "@/lib/site-hosts";
+import { HOME_FAQS } from "@/lib/seo/faqs";
 import "./home.css";
 
 // The redesigned public homepage: a no-code hero ("Your idea. Your app. No
@@ -242,6 +243,7 @@ function Header() {
   const links = [
     { label: "Why blockchain", href: "#why-blockchain" },
     { label: "Templates", href: "#use-cases" },
+    { label: "FAQ", href: "#faq" },
     { label: "Explore", href: "/showcase" },
     { label: "My Apps", href: AGENT },
   ];
@@ -613,6 +615,39 @@ function HowItWorks() {
   );
 }
 
+function Faq() {
+  return (
+    <section
+      id="faq"
+      aria-labelledby="faq-title"
+      className="h-section-line relative px-4 py-20 sm:px-6 lg:px-8"
+    >
+      <div className="mx-auto max-w-[800px]">
+        <SectionHeading id="faq-title" eyebrow="FAQ" title="Frequently asked questions">
+          Short answers about DevStation, QIE and QIE ID. The docs cover the console in more detail.
+        </SectionHeading>
+        <dl className="mt-12 space-y-6">
+          {HOME_FAQS.map((item) => (
+            <div key={item.q} className="h-glass p-6">
+              <dt>
+                <h3 className="text-[18px] font-semibold">{item.q}</h3>
+              </dt>
+              <dd className="mt-2 text-[15px] leading-relaxed h-muted">{item.a}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-6 text-center text-[14px] h-faint">
+          More questions?{" "}
+          <a href={docsHref("/docs/faq")} className="h-lilac hover:text-white">
+            Read the docs FAQ
+          </a>
+          .
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function ClosingCta() {
   return (
     <section className="h-section-line relative px-4 py-20 sm:px-6 lg:px-8">
@@ -737,6 +772,7 @@ export function RedesignHome() {
           <UseCases pick={pick} />
           <Scenarios pick={pick} />
           <HowItWorks />
+          <Faq />
           <ClosingCta />
         </main>
         <Footer />

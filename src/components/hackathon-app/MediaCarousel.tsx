@@ -111,7 +111,7 @@ export function MediaCarousel({
               {s.kind === "image" ? (
                 <img
                   src={s.src}
-                  alt=""
+                  alt={`${title} screenshot thumbnail`}
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="h-full w-full object-cover"
@@ -119,7 +119,7 @@ export function MediaCarousel({
               ) : s.thumb ? (
                 <img
                   src={s.thumb}
-                  alt=""
+                  alt={`${title} video thumbnail`}
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="h-full w-full object-cover"

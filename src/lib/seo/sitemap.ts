@@ -94,22 +94,36 @@ export function sitemapUrls(origin: string, host: string, root?: string): string
   return paths.map((p) => (p === "/" ? `${base}/` : `${base}${p}`));
 }
 
-export function sitemapXml(urls: string[]): string {
-  const body = urls.map((u) => `  <url><loc>${xmlEscape(u)}</loc></url>`).join("\n");
+/** Content date written into every sitemap <lastmod>. Bump when public pages change. */
+export const SITEMAP_LASTMOD = "2026-12-21";
+
+const ROBOTS_AGENTS = [
+  "*",
+  "Googlebot",
+  "OAI-SearchBot",
+  "GPTBot",
+  "ClaudeBot",
+  "PerplexityBot",
+  "Google-Extended",
+] as const;
+
+export function sitemapXml(urls: string[], lastmod = SITEMAP_LASTMOD): string {
+  const body = urls
+    .map((u) => `  <url><loc>${xmlEscape(u)}</loc><lastmod>${xmlEscape(lastmod)}</lastmod></url>`)
+    .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
 export function robotsTxt(origin: string): string {
   const base = origin.replace(/\/+$/, "");
-  return [
-    "User-agent: *",
+  const groups = ROBOTS_AGENTS.flatMap((agent) => [
+    `User-agent: ${agent}`,
     "Allow: /",
     "Disallow: /api/",
     "Disallow: /_serverFn/",
     "",
-    `Sitemap: ${base}/sitemap.xml`,
-    "",
-  ].join("\n");
+  ]);
+  return [...groups, `Sitemap: ${base}/sitemap.xml`, ""].join("\n");
 }
 
 /** The origin a request was made to, https unless it is a local address. */

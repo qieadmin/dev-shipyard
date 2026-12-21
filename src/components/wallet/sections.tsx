@@ -74,7 +74,7 @@ export function TokenIcon({
     return (
       <img
         src={asset.icon}
-        alt=""
+        alt={`${asset.symbol} icon`}
         referrerPolicy="no-referrer"
         onError={() => setBroken(true)}
         className={`${size} shrink-0 rounded-full bg-background object-cover`}
