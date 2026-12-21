@@ -7,11 +7,11 @@ export type FaqEntry = { q: string; a: string };
 export const HOME_FAQS: FaqEntry[] = [
   {
     q: "What is DevStation?",
-    a: "DevStation is the AI blockchain app builder for QIE Blockchain. You describe the app you want, and DevStation writes, tests and helps you launch it. No coding is required.",
+    a: "DevStation is the AI blockchain app builder for QIE Blockchain. Build with DevStation's AI, or bring code you already have, then test, deploy and launch it on QIE.",
   },
   {
     q: "Do I need to know how to code?",
-    a: "No. Describe the idea in your own words. You can still open the console if you want to write Solidity yourself.",
+    a: "No. Describe the idea in your own words, or import code from ChatGPT, Claude, Grok or GitHub. You can still open the console if you want to write Solidity yourself.",
   },
   {
     q: "Is DevStation free?",

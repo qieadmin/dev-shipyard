@@ -1,0 +1,7 @@
+{
+  "name": "product-authentication-ui",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

@@ -32,7 +32,14 @@ import { AppDrawer } from "@/components/coding-agent/AppDrawer";
 import { AgentFrame, AgentSidebar } from "@/components/coding-agent/AgentSidebar";
 import { AuthSheet } from "@/components/coding-agent/AuthSheet";
 import { templateFiles, type AppTemplate } from "@/lib/coding-agent/app-templates";
-import { templateSnapshot, type CommunityTemplate } from "@/lib/coding-agent/community-templates";
+import {
+  decodeSnapshot,
+  templateSnapshot,
+  type CommunityTemplate,
+} from "@/lib/coding-agent/community-templates";
+import { ImportProject, type ImportTab } from "@/components/coding-agent/ImportProject";
+import { CONNECT_AI_PARAGRAPHS, CONNECT_AI_PHASE, CONNECT_AI_TITLE } from "@/lib/connect-ai";
+import { builtinTemplate } from "@/lib/templates/builtin-catalog";
 import {
   connectError,
   fetchConnectors,
@@ -388,6 +395,10 @@ export function CodingAgentPage() {
     setPreference(MODE_PREF, m);
   };
   const [homeTab, setHomeTab] = useState<HomeTab>("recent");
+  const [importOpen, setImportOpen] = useState(false);
+  const [importTab, setImportTab] = useState<ImportTab>("github");
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [importingRepo, setImportingRepo] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   /** On a phone: the one pane on screen. */
   const [pane, setPane] = useState<"chat" | View>("chat");
@@ -443,33 +454,61 @@ export function CodingAgentPage() {
     // app builder keeps a link per project: refreshing stays where you are,
     // and the bare address is always the home screen. Read once this
     // browser's copy of the projects has loaded.
+    const params = new URLSearchParams(window.location.search);
+    // ?tab=templates (the sidebar's link from another page) opens on them.
+    if (params.get("tab") === "templates") setHomeTab("templates");
+    // ?prompt=<text> fills the box and is not sent. ?template=<id> opens a
+    // built-in app. ?import=1 opens the import sheet. Each is taken out of
+    // the address so a refresh does not repeat it.
+    const asked = params.get("prompt");
+    if (asked && asked.trim()) {
+      askedPrompt.current = asked.trim().slice(0, 4000);
+      setInput(askedPrompt.current);
+      params.delete("prompt");
+    }
+    if (params.get("import") === "1") {
+      const via = params.get("via");
+      if (via === "github" || via === "upload" || via === "paste") setImportTab(via);
+      setImportOpen(true);
+      params.delete("import");
+      params.delete("via");
+    }
+    const templateId = params.get("template");
+    if (templateId) params.delete("template");
+    if (asked || templateId || window.location.search.includes("import=")) {
+      const qs = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`,
+      );
+    }
     void useProjects
       .getState()
       .hydrate()
-      .then(() => useProjects.setState({ activeId: projectInAddress() }));
-    // ?tab=templates (the sidebar's link from another page) opens on them.
-    if (new URLSearchParams(window.location.search).get("tab") === "templates") {
-      setHomeTab("templates");
-    }
-    // ?prompt=<text> (the homepage's "Build my app" box and idea cards) fills
-    // the prompt box with that idea. It is only filled in, never sent, so the
-    // person can edit it and press send themselves. The text is then taken
-    // out of the address so a refresh does not overwrite later edits.
-    {
-      const params = new URLSearchParams(window.location.search);
-      const asked = params.get("prompt");
-      if (asked && asked.trim()) {
-        askedPrompt.current = asked.trim().slice(0, 4000);
-        setInput(askedPrompt.current);
-        params.delete("prompt");
-        const qs = params.toString();
-        window.history.replaceState(
-          window.history.state,
-          "",
-          `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`,
+      .then(async () => {
+        if (!templateId) {
+          useProjects.setState({ activeId: projectInAddress() });
+          return;
+        }
+        const res = await fetch(`/api/agent/templates?id=${encodeURIComponent(templateId)}`);
+        const data = (await res.json().catch(() => null)) as { body?: string } | null;
+        const snap = data?.body ? await decodeSnapshot(data.body) : null;
+        if (!snap || !Object.keys(snap.files).length) {
+          toast.error("That template could not be opened.");
+          useProjects.setState({ activeId: projectInAddress() });
+          return;
+        }
+        const known = builtinTemplate(templateId);
+        const store = useProjects.getState();
+        store.create(known?.name ?? "Template", useAuth.getState().account?.email ?? null);
+        store.save({ source: { kind: "files" }, files: snap.files, dist: snap.dist });
+        setTab("preview");
+        setPane("preview");
+        toast.success(
+          `${known?.name ?? "Template"} is now your project. Push to GitHub and Download as zip are in the bar.`,
         );
-      }
-    }
+      });
     const onBack = () => useProjects.setState({ activeId: projectInAddress() });
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
@@ -1322,6 +1361,70 @@ export function CodingAgentPage() {
     setPreference(NEWS_SEEN_KEY, String(Date.now()));
   };
 
+  // A folder, zip or paste becomes a project immediately. No model call.
+  const adoptFiles = (name: string, imported: Record<string, string>) => {
+    const store = useProjects.getState();
+    store.create(name, user ?? null);
+    store.save({ source: { kind: "files" }, files: imported });
+    setImportOpen(false);
+    setTab("preview");
+    setPane("preview");
+    toast.success(`${name} is ready. Push to GitHub and Download as zip are in the project bar.`);
+  };
+  // GitHub goes through the workspace import (api/agent/workspace). No prompt,
+  // so it does not spend model credit. A private repo still needs the linked account.
+  const importGithub = async (repo: string) => {
+    const trimmed = repo.trim();
+    if (!trimmed) return;
+    if (!user) {
+      setRepoInput(trimmed);
+      setStarter({ kind: "github", repo: trimmed });
+      setSheet("auth");
+      toast.message("Sign in to import a GitHub repository.");
+      return;
+    }
+    setImportingRepo(true);
+    const loading = toast.loading("Importing repository…");
+    try {
+      const made = await postWorkspace({
+        action: "create",
+        source: { kind: "github", repo: trimmed },
+      });
+      if (!made.ok) {
+        toast.error(String(made.data.message ?? "That repository could not be imported."));
+        return;
+      }
+      const ws = made.data.workspace as WorkspaceView;
+      const res = await getWorkspace(ws.id, "files=1");
+      const body = (await res?.json().catch(() => null)) as {
+        files?: Record<string, string>;
+      } | null;
+      const imported = body?.files ?? {};
+      if (!Object.keys(imported).length) {
+        toast.error("That repository did not include any text files.");
+        return;
+      }
+      const repoName = ws.source?.repo || trimmed;
+      const store = useProjects.getState();
+      store.create(repoName.split("/").pop() || "Imported repository", user);
+      store.save({
+        source: { kind: "github", repo: ws.source?.repo, ref: ws.source?.ref },
+        files: imported,
+        workspaceId: ws.id,
+      });
+      setImportOpen(false);
+      setStarter({ kind: "blank" });
+      setTab("preview");
+      setPane("preview");
+      toast.success(
+        "Repository imported. Push to GitHub and Download as zip are in the project bar.",
+      );
+    } finally {
+      toast.dismiss(loading);
+      setImportingRepo(false);
+    }
+  };
+
   // Everything that floats over the page: the drawer and the sheets.
   const overlays = (
     <>
@@ -1360,6 +1463,28 @@ export function CodingAgentPage() {
       )}
       {sheet === "mode" && (
         <ModeSheet value={mode} onChange={setMode} onClose={() => setSheet(null)} />
+      )}
+      {importOpen && (
+        <ImportProject
+          tab={importTab}
+          onTab={setImportTab}
+          onClose={() => setImportOpen(false)}
+          onFiles={adoptFiles}
+          onGithub={(repo) => void importGithub(repo)}
+          busy={importingRepo}
+        />
+      )}
+      {connectOpen && (
+        <Modal title={CONNECT_AI_TITLE} onClose={() => setConnectOpen(false)} wide>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-primary">
+            {CONNECT_AI_PHASE}
+          </p>
+          {CONNECT_AI_PARAGRAPHS.map((paragraph) => (
+            <p key={paragraph} className="mt-3 text-[14px] leading-6 text-muted-foreground">
+              {paragraph}
+            </p>
+          ))}
+        </Modal>
       )}
     </>
   );
@@ -1450,6 +1575,11 @@ export function CodingAgentPage() {
               onMenu={() => menu.open(() => setSheet("drawer"))}
               sidebarShown={menu.visible}
               onSuggest={(prompt) => setInput(prompt)}
+              onImport={() => {
+                setImportTab("github");
+                setImportOpen(true);
+              }}
+              onConnect={() => setConnectOpen(true)}
               onNews={openNews}
               onAccount={() => goTo("/account")}
               onSignIn={() => setSheet("auth")}
@@ -1507,6 +1637,26 @@ export function CodingAgentPage() {
                               }}
                             >
                               A folder on this computer
+                            </MenuItem>
+                            <MenuItem
+                              icon={FolderUp}
+                              onClick={() => {
+                                close();
+                                setImportTab("upload");
+                                setImportOpen(true);
+                              }}
+                            >
+                              A .zip archive
+                            </MenuItem>
+                            <MenuItem
+                              icon={FolderUp}
+                              onClick={() => {
+                                close();
+                                setImportTab("paste");
+                                setImportOpen(true);
+                              }}
+                            >
+                              Pasted code
                             </MenuItem>
                           </>
                         )}
@@ -2152,6 +2302,8 @@ export function CodingAgentPage() {
       onMore={() => setSheet("more")}
       onShare={() => (user ? setDialog("builders") : setSheet("auth"))}
       onPublish={openPublish}
+      onPush={() => void openDialog("push")}
+      onDownload={() => void downloadZip(files, `${slugOf(project.name)}.zip`)}
     />
   );
 

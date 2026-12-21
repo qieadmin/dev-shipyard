@@ -1,0 +1,7 @@
+{
+  "name": "restaurant-loyalty-ui",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

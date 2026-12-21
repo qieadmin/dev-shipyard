@@ -24,7 +24,8 @@
     "sandbox:image": "docker build -t devstation-sandbox:1 -f docker/sandbox.Dockerfile docker",
     "contracts:compile": "bun run scripts/compile.ts",
     "contracts:deploy": "bun run scripts/deploy.ts",
-    "contracts:verify": "bun run scripts/verify.ts"
+    "contracts:verify": "bun run scripts/verify.ts",
+    "templates:verify": "node scripts/verify-templates.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.124.0",

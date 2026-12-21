@@ -1,0 +1,7 @@
+{
+  "name": "verified-marketplace-ui",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

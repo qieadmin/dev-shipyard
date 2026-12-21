@@ -262,6 +262,28 @@
   border: 1px solid rgba(190, 160, 255, 0.22);
   color: #dccfff;
 }
+.ds-home .h-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  background: rgba(16, 11, 40, 0.92);
+  border: 1px solid var(--h-line);
+}
+.ds-home .h-video-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 220px;
+  padding: 32px 24px;
+  border-radius: 18px;
+  background:
+    radial-gradient(420px 180px at 50% 30%, rgba(120, 65, 194, 0.35), transparent),
+    rgba(16, 11, 40, 0.92);
+  border: 1px solid var(--h-line);
+}
 .ds-home .h-badge {
   display: inline-flex;
   align-items: center;
@@ -274,6 +296,11 @@
   color: #f3d3e8;
   background: rgba(213, 38, 138, 0.16);
   border: 1px solid rgba(229, 140, 200, 0.35);
+}
+.ds-home .h-badge-ready {
+  color: #e7d6ff;
+  background: rgba(111, 75, 184, 0.28);
+  border-color: rgba(185, 166, 238, 0.45);
 }
 .ds-home .h-label {
   display: inline-flex;

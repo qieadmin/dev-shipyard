@@ -16,6 +16,7 @@ import {
   Lock,
   Menu,
   PackageCheck,
+  Plug,
   Rocket,
   Scale,
   ShieldCheck,
@@ -29,14 +30,15 @@ import {
   X,
 } from "lucide-react";
 import { LogoMark } from "@/components/shared/Logo";
+import { CONNECT_AI_PARAGRAPHS, CONNECT_AI_PHASE, CONNECT_AI_TITLE } from "@/lib/connect-ai";
 import { CODING_AGENT_URL, consoleHref, docsHref } from "@/lib/site-hosts";
 import { HOME_FAQS } from "@/lib/seo/faqs";
+import { BUILTIN_TEMPLATES } from "@/lib/templates/builtin-catalog";
 import "./home.css";
 
-// The redesigned public homepage: a no-code hero ("Your idea. Your app. No
-// coding required.") whose prompt box and idea cards hand the idea to the
-// agent at /agent?prompt=..., a plain-language "Why build on blockchain?"
-// section, use cases, example scenarios and a short how-it-works.
+// The public homepage. The hero is "Your idea. Your app. Any AI." The prompt
+// and idea cards hand an idea to the agent at /agent?prompt=..., and each use
+// case opens its full-stack template at /agent?template=...
 
 const AGENT = CODING_AGENT_URL;
 
@@ -46,6 +48,36 @@ function agentWithPrompt(prompt: string): string {
   if (!text) return AGENT;
   return `${AGENT}${AGENT.includes("?") ? "&" : "?"}prompt=${encodeURIComponent(text)}`;
 }
+
+function agentQuery(query: string): string {
+  return `${AGENT}${AGENT.includes("?") ? "&" : "?"}${query}`;
+}
+
+const USE_CASE_ICONS: Record<string, typeof Gift> = {
+  "restaurant-loyalty": Gift,
+  "event-tickets": Ticket,
+  "verifiable-certificates": GraduationCap,
+  "verified-marketplace": Fingerprint,
+  "qusdc-payments": Wallet,
+  escrow: Handshake,
+  "product-authentication": PackageCheck,
+  "agent-services": Bot,
+  "community-voting": Vote,
+  "blockchain-game": Gamepad2,
+};
+
+const LIVE_DEMOS: { name: string; href: string }[] = [
+  { name: "Restaurant loyalty", href: "https://ocean-grill.devstation.qie.digital" },
+  { name: "Verifiable certificates", href: "https://certificates.devstation.qie.digital" },
+  { name: "Event tickets", href: "https://tickets.devstation.qie.digital" },
+];
+
+/** Addresses reserved for the next published demos. Not linked until they are live. */
+const DEMO_SLOTS: { name: string; host: string }[] = [
+  { name: "Verified marketplace", host: "marketplace.devstation.qie.digital" },
+  { name: "Community voting", host: "vote.devstation.qie.digital" },
+  { name: "Escrow", host: "escrow.devstation.qie.digital" },
+];
 
 type Idea = { label: string; prompt: string; icon: typeof Gift };
 
@@ -116,79 +148,6 @@ const WHY = [
   },
 ];
 
-const USE_CASES: (Idea & { blurb: string })[] = [
-  {
-    label: "Loyalty programmes",
-    icon: Gift,
-    blurb: "Restaurants, retailers and hotels.",
-    prompt:
-      "Build a loyalty programme where customers earn points on every purchase and can redeem them for rewards.",
-  },
-  {
-    label: "Event ticketing",
-    icon: Ticket,
-    blurb: "Digital tickets with ownership verification.",
-    prompt:
-      "Build an event ticketing app where guests buy digital tickets and staff verify each ticket at the door.",
-  },
-  {
-    label: "Digital certificates",
-    icon: GraduationCap,
-    blurb: "Schools, universities and training providers.",
-    prompt:
-      "Build a digital certificates app where my organisation issues certificates that anyone can verify online.",
-  },
-  {
-    label: "Verified marketplaces",
-    icon: Fingerprint,
-    blurb: "Buyers and sellers verified through QIE ID.",
-    prompt:
-      "Build a marketplace where buyers and sellers are verified with QIE ID before they can trade.",
-  },
-  {
-    label: "Payment applications",
-    icon: Wallet,
-    blurb: "Stablecoin payments and payment requests.",
-    prompt:
-      "Build a payment app that lets customers pay with the QUSDC stablecoin and lets me send payment requests.",
-  },
-  {
-    label: "Escrow services",
-    icon: Handshake,
-    blurb: "Payments released against agreed conditions.",
-    prompt:
-      "Build an escrow service that holds a payment and releases it only when the agreed conditions are met.",
-  },
-  {
-    label: "Product authentication",
-    icon: PackageCheck,
-    blurb: "Proof of authenticity and product history.",
-    prompt:
-      "Build a product authentication app where customers scan a code to check a product is genuine and see its history.",
-  },
-  {
-    label: "AI-agent services",
-    icon: Bot,
-    blurb: "Applications integrated with OctopusWork.",
-    prompt:
-      "Build an app that offers AI-agent services and connects to OctopusWork for independent review.",
-  },
-  {
-    label: "Voting systems",
-    icon: Vote,
-    blurb: "Transparent organisational voting.",
-    prompt:
-      "Build a voting system for my organisation where each member votes once and the results can be checked by everyone.",
-  },
-  {
-    label: "Blockchain games",
-    icon: Gamepad2,
-    blurb: "Digital rewards and game assets.",
-    prompt:
-      "Build a simple blockchain game where players earn digital rewards and own their game assets.",
-  },
-];
-
 const SCENARIOS = [
   {
     icon: UtensilsCrossed,
@@ -224,7 +183,7 @@ const STEPS = [
   {
     icon: Wand2,
     title: "Describe your idea",
-    body: "Write what you want in ordinary words. The AI asks a few questions if anything is unclear.",
+    body: "Write what you want in ordinary words, or import a project you already started. The AI asks a few questions if anything is unclear.",
   },
   {
     icon: Sparkles,
@@ -300,6 +259,38 @@ function Header() {
   );
 }
 
+function DemoVideo() {
+  const [missing, setMissing] = useState(false);
+  return (
+    <div className="mx-auto mt-8 max-w-[820px]">
+      <p className="mb-3 text-center text-[13px] h-faint">A 60-second look at DevStation</p>
+      {missing ? (
+        <div className="h-video-fallback" role="img" aria-label="DevStation demo video">
+          <p className="text-[16px] font-semibold">DevStation in 60 seconds</p>
+          <p className="mt-2 text-[14px] leading-relaxed h-muted">
+            The tour plays here when the video file is added at deploy.
+          </p>
+        </div>
+      ) : (
+        <video
+          className="h-video"
+          controls
+          playsInline
+          preload="metadata"
+          poster="/video/devstation-demo-poster.svg"
+          onError={() => setMissing(true)}
+        >
+          <source
+            src="/video/devstation-demo.mp4"
+            type="video/mp4"
+            onError={() => setMissing(true)}
+          />
+        </video>
+      )}
+    </div>
+  );
+}
+
 function Hero({
   value,
   setValue,
@@ -309,6 +300,7 @@ function Hero({
   setValue: (v: string) => void;
   boxRef: RefObject<HTMLTextAreaElement | null>;
 }) {
+  const [connectOpen, setConnectOpen] = useState(false);
   return (
     <section className="relative px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:px-8 lg:pb-24">
       <div className="mx-auto max-w-[920px] text-center">
@@ -317,11 +309,11 @@ function Hero({
           Your AI blockchain app builder
         </p>
         <h1 className="mt-5 text-[38px] font-semibold leading-[1.06] tracking-[-0.03em] sm:text-[56px] lg:text-[68px]">
-          Your idea. Your app. <span className="h-gradient-text">No coding required.</span>
+          Your idea. Your app. <span className="h-gradient-text">Any AI.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-[640px] text-[16px] leading-relaxed h-muted sm:text-[19px]">
-          Describe what you want to build. AI creates, tests and helps you launch your application
-          on QIE Blockchain.
+          Build with our AI or bring your own code from ChatGPT, Claude, Grok or GitHub. Test,
+          deploy and launch your blockchain application in minutes.
         </p>
 
         <form
@@ -353,16 +345,45 @@ function Hero({
               placeholder="What would you like to build today?"
               className="h-textarea block w-full resize-none bg-transparent text-[16px] leading-relaxed outline-none sm:text-[17px]"
             />
-            <div className="mt-3 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[13px] h-faint">
-                Testnet previews are free within usage limits. No coding needed.
-              </p>
-              <button type="submit" className="h-btn px-5 text-[15px]" style={{ height: 46 }}>
-                Build my app <ArrowRight className="h-4 w-4" aria-hidden />
-              </button>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[13px] h-faint">Testnet previews are free within usage limits.</p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  className="h-btn-ghost px-4 text-[15px]"
+                  style={{ height: 46 }}
+                  aria-expanded={connectOpen}
+                  onClick={() => setConnectOpen((open) => !open)}
+                >
+                  <Plug className="h-4 w-4" aria-hidden /> {CONNECT_AI_TITLE}
+                </button>
+                <a
+                  href={agentQuery("import=1")}
+                  className="h-btn-ghost px-4 text-[15px]"
+                  style={{ height: 46 }}
+                >
+                  Import project
+                </a>
+                <button type="submit" className="h-btn px-5 text-[15px]" style={{ height: 46 }}>
+                  Build with AI <ArrowRight className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
             </div>
           </div>
         </form>
+
+        <DemoVideo />
+
+        {connectOpen && (
+          <div className="h-glass mx-auto mt-4 max-w-[820px] p-5 text-left sm:p-6">
+            <p className="h-label">{CONNECT_AI_PHASE}</p>
+            {CONNECT_AI_PARAGRAPHS.map((paragraph) => (
+              <p key={paragraph} className="mt-3 text-[15px] leading-relaxed h-muted">
+                {paragraph}
+              </p>
+            ))}
+          </div>
+        )}
 
         <div className="mx-auto mt-9 max-w-[820px] text-left">
           <p className="text-[14px] h-faint">Or start with an idea:</p>
@@ -468,7 +489,50 @@ function WhyBlockchain() {
   );
 }
 
-function UseCases({ pick }: { pick: (prompt: string) => void }) {
+function LiveDemos() {
+  return (
+    <section
+      id="live-demos"
+      aria-labelledby="live-demos-title"
+      className="h-section-line relative px-4 py-16 sm:px-6 lg:px-8"
+    >
+      <div className="mx-auto max-w-[1200px]">
+        <SectionHeading id="live-demos-title" eyebrow="Live demos" title="Try a live demo">
+          Open a real app and click around. No account required.
+        </SectionHeading>
+        <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {LIVE_DEMOS.map((demo) => (
+            <li key={demo.href}>
+              <a
+                href={demo.href}
+                target="_blank"
+                rel="noreferrer"
+                className="h-glass h-glass-hover flex h-full flex-col p-5"
+              >
+                <span className="h-badge h-badge-ready">Live</span>
+                <span className="mt-4 text-[18px] font-semibold">{demo.name}</span>
+                <span className="mt-1 text-[14px] h-muted">
+                  {demo.href.replace("https://", "")}
+                </span>
+              </a>
+            </li>
+          ))}
+          {DEMO_SLOTS.map((slot) => (
+            <li key={slot.host}>
+              <div className="h-glass flex h-full flex-col p-5">
+                <span className="h-badge">Ready when published</span>
+                <span className="mt-4 text-[18px] font-semibold">{slot.name}</span>
+                <span className="mt-1 text-[14px] h-muted">{slot.host}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function UseCases() {
   return (
     <section
       id="use-cases"
@@ -477,36 +541,34 @@ function UseCases({ pick }: { pick: (prompt: string) => void }) {
     >
       <div className="mx-auto max-w-[1200px]">
         <SectionHeading id="use-cases-title" eyebrow="Use cases" title="What could you build?">
-          Not sure what to build? Start from an idea that solves a real problem. Pick one to fill
-          the prompt, then change it in your own words.
+          Each of these is a tested template: a contract, its tests and a working page. Open one and
+          change it in your own words.
         </SectionHeading>
         <ul className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {USE_CASES.map((u) => (
-            <li key={u.label}>
-              <button
-                type="button"
-                onClick={() => pick(u.prompt)}
-                className="h-glass h-glass-hover flex w-full items-start gap-4 p-5 text-left sm:p-6"
-              >
-                <span className="h-icon h-11 w-11 shrink-0">
-                  <u.icon className="h-5 w-5" aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-[18px] font-semibold">{u.label}</span>
-                    <span className="h-badge">Coming soon as a template</span>
+          {BUILTIN_TEMPLATES.map((u) => {
+            const Icon = USE_CASE_ICONS[u.id] ?? Sparkles;
+            return (
+              <li key={u.id}>
+                <a
+                  href={agentQuery(`template=${u.id}`)}
+                  className="h-glass h-glass-hover flex w-full items-start gap-4 p-5 text-left sm:p-6"
+                >
+                  <span className="h-icon h-11 w-11 shrink-0">
+                    <Icon className="h-5 w-5" aria-hidden />
                   </span>
-                  <span className="mt-1.5 block text-[15px] h-muted">{u.blurb}</span>
-                </span>
-                <ArrowRight className="mt-3 h-4 w-4 shrink-0 h-faint" aria-hidden />
-              </button>
-            </li>
-          ))}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-[18px] font-semibold">{u.homepageLabel}</span>
+                      <span className="h-badge h-badge-ready">Open template</span>
+                    </span>
+                    <span className="mt-1.5 block text-[15px] h-muted">{u.homepageBlurb}</span>
+                  </span>
+                  <ArrowRight className="mt-3 h-4 w-4 shrink-0 h-faint" aria-hidden />
+                </a>
+              </li>
+            );
+          })}
         </ul>
-        <p className="mt-6 text-center text-[14px] h-faint">
-          Ready-made, tested templates are coming soon. Until then, the AI builds each of these from
-          your description, and you can ask it to change anything.
-        </p>
       </div>
     </section>
   );
@@ -717,8 +779,8 @@ function Footer() {
             <span className="text-[17px] font-semibold">DevStation</span>
           </div>
           <p className="mt-4 max-w-xs text-[14px] leading-relaxed h-muted">
-            The AI blockchain app builder for QIE Blockchain. Turn an idea into a working
-            application, no coding required.
+            Your idea. Your app. Any AI. Build with DevStation, or bring code from ChatGPT, Claude,
+            Grok or GitHub, then test, deploy and launch on QIE Blockchain.
           </p>
         </div>
         {FOOTER.map((col) => (
@@ -768,8 +830,9 @@ export function RedesignHome() {
         <Header />
         <main>
           <Hero value={value} setValue={setValue} boxRef={boxRef} />
+          <LiveDemos />
           <WhyBlockchain />
-          <UseCases pick={pick} />
+          <UseCases />
           <Scenarios pick={pick} />
           <HowItWorks />
           <Faq />

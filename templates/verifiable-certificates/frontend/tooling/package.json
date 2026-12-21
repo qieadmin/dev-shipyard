@@ -1,0 +1,7 @@
+{
+  "name": "verifiable-certificates-ui",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

@@ -4,9 +4,9 @@
 
 import { DOC_NAV } from "@/components/docs/nav";
 
-export const HOME_TITLE = "DevStation: Your idea. Your app. No coding required.";
+export const HOME_TITLE = "DevStation: Your idea. Your app. Any AI.";
 export const HOME_DESCRIPTION =
-  "Your AI blockchain app builder. Describe what you want to build. AI creates, tests and helps you launch your application on QIE Blockchain.";
+  "Build with our AI or bring your own code from ChatGPT, Claude, Grok or GitHub. Test, deploy and launch your blockchain application in minutes.";
 
 export const SITE_NAME = "DevStation";
 export const SITE_TAGLINE = "The AI Developer OS for QIE and Web3";
