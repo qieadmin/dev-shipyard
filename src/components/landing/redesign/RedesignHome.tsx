@@ -252,33 +252,23 @@ function Header() {
 }
 
 function DemoVideo() {
-  const [missing, setMissing] = useState(false);
+  // The mp4 is not in public/video/, so the homepage must not request it:
+  // a missing <source> is a 404 on every visit. The poster is the tour card
+  // until a real file is added.
   return (
     <div className="mx-auto mt-8 max-w-[820px]">
       <p className="mb-3 text-center text-[13px] h-faint">A 60-second look at DevStation</p>
-      {missing ? (
-        <div className="h-video-fallback" role="img" aria-label="DevStation demo video">
-          <p className="text-[16px] font-semibold">DevStation in 60 seconds</p>
-          <p className="mt-2 text-[14px] leading-relaxed h-muted">
-            The tour plays here when the video file is added at deploy.
-          </p>
-        </div>
-      ) : (
-        <video
-          className="h-video"
-          controls
-          playsInline
-          preload="metadata"
-          poster="/video/devstation-demo-poster.svg"
-          onError={() => setMissing(true)}
-        >
-          <source
-            src="/video/devstation-demo.mp4"
-            type="video/mp4"
-            onError={() => setMissing(true)}
-          />
-        </video>
-      )}
+      <div className="h-video-fallback" role="img" aria-label="DevStation demo video">
+        <img
+          src="/video/devstation-demo-poster.svg"
+          alt=""
+          className="mb-4 w-full max-w-[640px] rounded-xl"
+        />
+        <p className="text-[16px] font-semibold">DevStation in 60 seconds</p>
+        <p className="mt-2 text-[14px] leading-relaxed h-muted">
+          Describe an app, watch DevStation build it, and publish it to a live address.
+        </p>
+      </div>
     </div>
   );
 }

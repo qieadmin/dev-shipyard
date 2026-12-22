@@ -153,6 +153,9 @@ export interface SiteManifest {
   bytes: number;
   /** Which stored copy of the files is live (sites.server.ts). */
   version: string;
+  /** The copy that was live before the last publish, kept so the owner can
+   *  roll back. Absent on a site that has only been published once. */
+  previousVersion?: string;
 }
 
 export type SlugState = "free" | "yours" | "taken" | "unusable";

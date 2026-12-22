@@ -118,6 +118,53 @@ describe("publishing", () => {
     expect(noIndex.body.message).toContain("index.html");
     const reserved = await json(await H.GET({ request: req("GET", "?slug=console") }));
     expect(reserved.body.state).toBe("unusable");
+    const marketplace = await json(await H.GET({ request: req("GET", "?slug=marketplace") }));
+    expect(marketplace.body.state).toBe("unusable");
+    expect(marketplace.body.reason).toBe("reserved");
+    expect(marketplace.body.suggestions.length).toBeGreaterThan(0);
+    expect(marketplace.body.suggestions).not.toContain("marketplace");
+  });
+
+  test("republish keeps the previous version, and rollback restores it", async () => {
+    const slug = `roll-${T}`;
+    const first = { "index.html": "<h1>First</h1>" };
+    const second = { "index.html": "<h1>Second</h1>" };
+    expect(
+      await json(await H.POST({ request: req("POST", "", { slug, files: first, owner: ME }, ME) })),
+    ).toMatchObject({ status: 200 });
+    expect(
+      await json(
+        await H.POST({ request: req("POST", "", { slug, files: second, owner: ME }, ME) }),
+      ),
+    ).toMatchObject({ status: 200 });
+    const live = await servePublishedApp(
+      new Request(`https://${slug}.devstation.online/`, {
+        headers: { host: `${slug}.devstation.online` },
+      }),
+      slug,
+    );
+    expect(await live.text()).toContain("Second");
+    const rolled = await json(
+      await H.POST({
+        request: req("POST", "", { action: "rollback", slug, owner: ME }, ME),
+      }),
+    );
+    expect(rolled.status).toBe(200);
+    expect(rolled.body.ok).toBe(true);
+    const restored = await servePublishedApp(
+      new Request(`https://${slug}.devstation.online/`, {
+        headers: { host: `${slug}.devstation.online` },
+      }),
+      slug,
+    );
+    expect(await restored.text()).toContain("First");
+    const stolen = await H.POST({
+      request: req("POST", "", { action: "rollback", slug, owner: OTHER }, OTHER),
+    });
+    expect(stolen.status).toBe(400);
+    expect((await H.DELETE({ request: req("DELETE", "", { slug, owner: ME }, ME) })).status).toBe(
+      200,
+    );
   });
 });
 
@@ -287,7 +334,7 @@ describe("what is stored", () => {
     });
   });
 
-  test("folders, 404.html, and a republish deleting the version it replaced", async () => {
+  test("folders, 404.html, and a republish keeping the version it replaced", async () => {
     const slug = `pages-${T}`;
     const publish = (files: Record<string, string>) =>
       H.POST({ request: req("POST", "", { slug, owner: ME, files }, ME) });
@@ -314,9 +361,11 @@ describe("what is stored", () => {
       new Set((await store.list(`file/${slug}/`)).map((k) => k.split("/")[2]));
     expect((await versions()).size).toBe(1);
     expect((await publish({ "index.html": "<h1>Two</h1>" })).status).toBe(200);
-    expect((await versions()).size).toBe(1);
-    expect(await store.list(`file/${slug}/`)).toHaveLength(1);
-    expect(await (await servePublishedApp(visit(host), slug)).text()).toContain("Two");
+    // The version just replaced is kept so the owner can roll back.
+    expect((await versions()).size).toBe(2);
+    expect((await publish({ "index.html": "<h1>Three</h1>" })).status).toBe(200);
+    expect((await versions()).size).toBe(2);
+    expect(await (await servePublishedApp(visit(host), slug)).text()).toContain("Three");
   });
 });
 
@@ -366,6 +415,8 @@ describe("names kept from users", () => {
     }
     expect(judgeSlug("devstation-wallet", ME, null).state).toBe("unusable");
     expect(judgeSlug("Wallet", ME, null).reason).toBe("reserved");
+    expect(judgeSlug("marketplace", ME, null).reason).toBe("reserved");
+    expect(judgeSlug("verified-marketplace", ME, null).state).toBe("free");
     expect(judgeSlug("tip-jar", ME, null).state).toBe("free");
     expect(slugFromHost("xn--80ak6aa92e.devstation.online", "devstation.online")).toBeNull();
     expect(slugFromHost("login.devstation.online", "devstation.online")).toBeNull();

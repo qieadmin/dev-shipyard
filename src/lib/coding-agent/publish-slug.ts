@@ -1,3 +1,5 @@
+import { isReservedLabel, normaliseSlug } from "@/lib/publish/sites";
+
 // The address a published app is given, and when the person already asked
 // for it to go live.
 //
@@ -100,7 +102,9 @@ export function projectNameFromPrompt(prompt: string): string {
     .join(" ");
 }
 
-/** A short subdomain from an app name or a prompt. Never cuts a word. */
+/** A short subdomain from an app name or a prompt. Never cuts a word.
+ *  Reserved names such as `marketplace` become a usable neighbour
+ *  (`marketplace-app`) so a publish is not refused after the build. */
 export function shortPublishSlug(source: string): string {
   let slug = "";
   for (const word of appNameWords(source)) {
@@ -108,7 +112,19 @@ export function shortPublishSlug(source: string): string {
     if (next.length > 28) break;
     slug = next;
   }
-  return slug.length >= 3 ? slug : "my-app";
+  return usablePublishSlug(slug.length >= 3 ? slug : "my-app");
+}
+
+/** A slug the publish API will accept. Reserved or otherwise unusable names
+ *  are rewritten to a nearby free-form address rather than sent as-is. */
+export function usablePublishSlug(raw: string): string {
+  const slug = raw.trim().toLowerCase();
+  if (normaliseSlug(slug) === slug) return slug;
+  const base = (slug.replace(/-+$/g, "") || "my-app").slice(0, 34);
+  for (const candidate of [`${base}-app`, `${base}-live`, `${base}-2`, "my-app"]) {
+    if (normaliseSlug(candidate) === candidate && !isReservedLabel(candidate)) return candidate;
+  }
+  return "my-app";
 }
 
 const COMPLETE = /^[a-z0-9](?:[a-z0-9-]{1,22}[a-z0-9])?$/;
@@ -120,7 +136,7 @@ const COMPLETE = /^[a-z0-9](?:[a-z0-9-]{1,22}[a-z0-9])?$/;
 export function chosenSlug(appName: string, proposed?: string): string {
   const fromName = shortPublishSlug(appName);
   const raw = (proposed ?? "").trim().toLowerCase();
-  if (raw && COMPLETE.test(raw) && shortPublishSlug(raw) === raw) return raw;
+  if (raw && COMPLETE.test(raw) && shortPublishSlug(raw) === raw) return usablePublishSlug(raw);
   return fromName;
 }
 

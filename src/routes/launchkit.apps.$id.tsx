@@ -74,12 +74,13 @@ function AppDetail() {
 
   const project = projects.find((p) => p.id === id) ?? null;
 
-  const { unpublish } = usePublishApp();
+  const { unpublish, rollback } = usePublishApp();
   // Publishing runs inside the dialog, which is where the address is chosen.
   const [publishOpen, setPublishOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [confirmRollback, setConfirmRollback] = useState(false);
 
   // GitHub
   const [repoName, setRepoName] = useState("");
@@ -333,12 +334,18 @@ function AppDetail() {
                   <ExternalLink className="inline h-2.5 w-2.5" />
                 </a>
               </Row>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   onClick={() => setPublishOpen(true)}
                   className="flex-1 rounded border border-border px-2 py-1.5 font-mono text-[11px] text-muted-foreground hover:border-primary hover:text-primary"
                 >
                   Republish
+                </button>
+                <button
+                  onClick={() => setConfirmRollback(true)}
+                  className="rounded border border-border px-2 py-1.5 font-mono text-[11px] text-muted-foreground hover:border-primary hover:text-primary"
+                >
+                  Rollback
                 </button>
                 <button
                   onClick={() => void unpublish(project)}
@@ -347,6 +354,32 @@ function AppDetail() {
                   Unpublish
                 </button>
               </div>
+              {confirmRollback && (
+                <div className="mt-2 rounded border border-border p-2">
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    Roll {project.liveUrl.replace(/^https?:\/\//, "")} back to the previous publish?
+                    The current version stays stored so you can roll forward.
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      onClick={() => setConfirmRollback(false)}
+                      className="rounded border border-border px-2 py-1 font-mono text-[11px] text-meta"
+                    >
+                      Keep current
+                    </button>
+                    <button
+                      onClick={() => {
+                        void rollback(project).then((ok) => {
+                          if (ok) setConfirmRollback(false);
+                        });
+                      }}
+                      className="rounded bg-primary px-2 py-1 font-mono text-[11px] font-semibold text-primary-foreground"
+                    >
+                      Roll back
+                    </button>
+                  </div>
+                </div>
+              )}
               <ShowcaseToggle url={project.liveUrl} />
             </>
           ) : (

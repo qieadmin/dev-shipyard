@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
   domainProblem,
   publishSite,
+  rollbackSite,
   siteForHost,
   slugProblem,
   slugify,
@@ -24,6 +25,7 @@ describe("names and domains", () => {
     expect(slugProblem("warden")).toBeNull();
     expect(slugProblem("roots")).toContain("reserved");
     expect(slugProblem("admin")).toContain("reserved");
+    expect(slugProblem("marketplace")).toContain("reserved");
     expect(slugProblem("-bad")).not.toBeNull();
     expect(slugProblem("ab")).not.toBeNull();
   });
@@ -80,9 +82,25 @@ describe("hosting", () => {
           const body = files.get(key);
           return body === undefined ? new Response("missing", { status: 400 }) : new Response(body);
         }
-        if (p.startsWith("/storage/v1/object/sites/")) {
-          uploads.push(decodeURIComponent(p.slice("/storage/v1/object/sites/".length)));
+        if (p.startsWith("/storage/v1/object/sites/") && req.method === "POST") {
+          const key = decodeURIComponent(p.slice("/storage/v1/object/sites/".length));
+          uploads.push(key);
+          files.set(key, "stored");
           return Response.json({ Key: "ok" });
+        }
+        if (p === "/storage/v1/object/list/sites") {
+          const { prefix } = (await req.json()) as { prefix: string };
+          const kids = new Map<string, boolean>();
+          for (const key of files.keys()) {
+            if (!key.startsWith(`${prefix}/`) && key !== prefix) continue;
+            const rest = key.slice(prefix.length).replace(/^\//, "");
+            const [name, ...more] = rest.split("/");
+            if (!name) continue;
+            kids.set(name, more.length === 0);
+          }
+          return Response.json(
+            [...kids.entries()].map(([name, file]) => ({ name, id: file ? name : null })),
+          );
         }
         if (p === "/rest/v1/sites") {
           const slug = url.searchParams.get("slug")?.replace(/^eq\./, "");
@@ -191,6 +209,37 @@ describe("hosting", () => {
       "index.html",
       "logo.png",
     ]);
+  });
+
+  it("rolls a republished site back to the deploy before it", async () => {
+    sites.length = 0;
+    files.clear();
+    const first = await publishSite({
+      owner: OWNER,
+      slug: "warden",
+      name: "Warden",
+      workspace: "w",
+      dist: { "index.html": "<h1>one</h1>" },
+      assets: {},
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    sites[0] = first.site;
+    const second = await publishSite({
+      owner: OWNER,
+      slug: "warden",
+      name: "Warden",
+      workspace: "w",
+      dist: { "index.html": "<h1>two</h1>" },
+      assets: {},
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    sites[0] = second.site;
+    expect(second.site.current_deploy).not.toBe(first.site.current_deploy);
+    const rolled = await rollbackSite(second.site);
+    expect(rolled.ok).toBe(true);
+    if (rolled.ok) expect(rolled.site.current_deploy).toBe(first.site.current_deploy);
   });
 });
 

@@ -46,6 +46,12 @@ describe("short publish slugs", () => {
   it("falls back when the name has no usable word", () => {
     expect(shortPublishSlug("the app")).toBe("my-app");
   });
+
+  it("rewrites a reserved name before a publish is attempted", () => {
+    expect(shortPublishSlug("marketplace")).toBe("marketplace-app");
+    expect(chosenSlug("Marketplace", "marketplace")).toBe("marketplace-app");
+    expect(chosenSlug("Verified marketplace", "verified-marketplace")).toBe("verified-marketplace");
+  });
 });
 
 describe("publish intent", () => {

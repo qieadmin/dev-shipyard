@@ -30,22 +30,25 @@ export const LIVE_DEMOS: readonly LiveDemo[] = [
     name: "Event tickets",
     href: "https://tickets.devstation.qie.digital",
   },
-];
-
-/** Addresses reserved for the next published demos. Not linked until they are live. */
-export const DEMO_SLOTS: readonly DemoSlot[] = [
   {
     templateId: "verified-marketplace",
     name: "Verified marketplace",
-    host: "marketplace.devstation.qie.digital",
+    href: "https://verified-marketplace.devstation.qie.digital",
   },
   {
     templateId: "community-voting",
     name: "Community voting",
-    host: "vote.devstation.qie.digital",
+    href: "https://vote.devstation.qie.digital",
   },
-  { templateId: "escrow", name: "Escrow", host: "escrow.devstation.qie.digital" },
+  {
+    templateId: "escrow",
+    name: "Escrow",
+    href: "https://escrow.devstation.qie.digital",
+  },
 ];
+
+/** Addresses reserved for the next published demos. Not linked until they are live. */
+export const DEMO_SLOTS: readonly DemoSlot[] = [];
 
 export function liveDemoFor(templateId: string): LiveDemo | undefined {
   return LIVE_DEMOS.find((d) => d.templateId === templateId);

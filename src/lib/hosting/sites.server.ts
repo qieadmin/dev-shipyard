@@ -221,6 +221,75 @@ async function pruneDeploys(siteId: string, keep: (string | null)[]): Promise<vo
   }
 }
 
+/** Deploy folders still stored for a site, newest id last. */
+export async function listSiteDeploys(siteId: string): Promise<string[]> {
+  const res = await fetch(`${storageUrl()}/storage/v1/object/list/sites`, {
+    method: "POST",
+    headers: storageHeaders({ "content-type": "application/json" }),
+    body: JSON.stringify({ prefix: siteId, limit: 1000 }),
+  });
+  if (!res.ok) return [];
+  const items = (await res.json()) as { name: string; id: string | null }[];
+  return items.filter((it) => !it.id && it.name).map((it) => it.name);
+}
+
+/** The deploy kept beside the live one, if a republish left it in storage. */
+export async function previousDeploy(site: Site): Promise<string | null> {
+  if (!site.current_deploy) return null;
+  const others = (await listSiteDeploys(site.id)).filter((d) => d !== site.current_deploy).sort();
+  return others.at(-1) ?? null;
+}
+
+async function deployStats(
+  siteId: string,
+  deploy: string,
+): Promise<{ files: number; bytes: number } | null> {
+  const names: string[] = [];
+  const walk = async (dir: string, depth: number) => {
+    if (depth > 8) return;
+    const res = await fetch(`${storageUrl()}/storage/v1/object/list/sites`, {
+      method: "POST",
+      headers: storageHeaders({ "content-type": "application/json" }),
+      body: JSON.stringify({ prefix: dir, limit: 1000 }),
+    });
+    if (!res.ok) return;
+    const items = (await res.json()) as { name: string; id: string | null }[];
+    for (const it of items) {
+      const full = `${dir}/${it.name}`;
+      if (it.id) names.push(full);
+      else await walk(full, depth + 1);
+    }
+  };
+  await walk(`${siteId}/${deploy}`, 0);
+  if (!names.some((n) => n.endsWith("/index.html") || n.endsWith("index.html"))) return null;
+  return { files: names.length, bytes: 0 };
+}
+
+/** Serve the deploy before the live one. The live deploy is kept, so a
+ *  second rollback puts it back. Only the owner may call this. */
+export async function rollbackSite(
+  site: Site,
+): Promise<{ ok: true; site: Site } | { ok: false; message: string }> {
+  const previous = await previousDeploy(site);
+  if (!previous) {
+    return { ok: false, message: "There is no earlier publish to roll back to." };
+  }
+  const stats = await deployStats(site.id, previous);
+  if (!stats) {
+    return { ok: false, message: "The earlier publish is no longer stored." };
+  }
+  const now = new Date().toISOString();
+  const [saved] = await update<Site>("sites", `id=eq.${site.id}`, {
+    current_deploy: previous,
+    files: stats.files,
+    updated_at: now,
+    deployed_at: now,
+  });
+  forgetSite(site);
+  await pruneDeploys(site.id, [previous, site.current_deploy]).catch(() => undefined);
+  return { ok: true, site: saved ?? { ...site, current_deploy: previous, files: stats.files } };
+}
+
 export const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
   htm: "text/html; charset=utf-8",

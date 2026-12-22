@@ -26,12 +26,9 @@ describe("template landing pages", () => {
 
   it("does not invent live URLs for unpublished demos", () => {
     const unpublished = [
-      "verified-marketplace",
       "qusdc-payments",
-      "escrow",
       "product-authentication",
       "agent-services",
-      "community-voting",
       "blockchain-game",
     ];
     for (const slug of unpublished) {
