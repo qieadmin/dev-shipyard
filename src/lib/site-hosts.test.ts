@@ -88,6 +88,11 @@ describe("links between the three", () => {
 
   it("leaves right-host requests, the landing page and API calls alone", () => {
     expect(crossHostTarget("devstation.online", "/", "", ROOT)).toBeNull();
+    expect(crossHostTarget("devstation.online", "/templates", "", ROOT)).toBeNull();
+    expect(
+      crossHostTarget("devstation.online", "/templates/restaurant-loyalty", "", ROOT),
+    ).toBeNull();
+    expect(crossHostTarget("devstation.online", "/remix-plugin", "", ROOT)).toBeNull();
     expect(crossHostTarget("devstation.online", "/api/publish", "", ROOT)).toBeNull();
     expect(crossHostTarget("console.devstation.online", "/overview", "", ROOT)).toBeNull();
     expect(crossHostTarget("docs.devstation.online", "/docs/cli", "", ROOT)).toBeNull();

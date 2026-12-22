@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, Code2, Coins, Crown, Gift, Sparkles } from "lucide-react";
 import { qieBonusCreditUsd } from "@/lib/billing/qie-bonus";
 import { QIE_ID_SITE } from "@/lib/billing/launch-credit";
+import { PUBLIC_LIMITS } from "@/lib/billing/public-limits";
 import { CODING_AGENT_URL } from "@/lib/site-hosts";
 
 const AGENT = CODING_AGENT_URL;
@@ -108,9 +109,9 @@ export function Pricing() {
       per: "capped trial",
       highlight: false,
       points: [
-        `${money(billing.launchCreditUsd)} starter AI build credit`,
+        `${money(billing.launchCreditUsd)} starter AI build credit per account`,
         `${money(billing.qieIdLaunchCreditUsd)} when you link a .qie name (QIE ID)`,
-        "Try full-stack AI app generation, subject to per-build and daily free-trial caps",
+        `Each free run stops at ${money(PUBLIC_LIMITS.freeRunMaxUsd)}. Platform-wide free-trial pool: ${money(PUBLIC_LIMITS.freeGlobalDailyUsd)}/day and ${money(PUBLIC_LIMITS.freeGlobalMonthlyUsd)}/month across all free users`,
       ],
       cta: { href: AGENT, label: "Start building" },
     },
@@ -214,6 +215,63 @@ export function Pricing() {
             </li>
           ))}
         </ul>
+
+        <div id="usage-limits" className="h-glass mx-auto mt-8 max-w-[920px] p-6 text-left sm:p-7">
+          <h3 className="text-[20px] font-semibold">Usage limits, hosting & fees</h3>
+          <p className="mt-2 text-[14px] leading-relaxed h-muted">
+            These figures are DevStation&apos;s current defaults. An operator can change a cap; the
+            live Credits page always shows what your account can still spend.
+          </p>
+          <dl className="mt-5 space-y-4 text-[14px] leading-relaxed h-muted">
+            <div>
+              <dt className="font-semibold text-white">Free Starter trial</dt>
+              <dd className="mt-1">
+                {money(PUBLIC_LIMITS.launchCreditUsd)} starter AI credit per account, or{" "}
+                {money(PUBLIC_LIMITS.qieIdLaunchCreditUsd)} when a linked wallet holds a .qie name.
+                One free run stops at {money(PUBLIC_LIMITS.freeRunMaxUsd)}. Across all free users,
+                launch credit is capped at {money(PUBLIC_LIMITS.freeGlobalDailyUsd)} per UTC day and{" "}
+                {money(PUBLIC_LIMITS.freeGlobalMonthlyUsd)} per calendar month. At most{" "}
+                {PUBLIC_LIMITS.launchGrantCap} accounts may claim starter credit, and at most{" "}
+                {PUBLIC_LIMITS.launchDailyGrantCap} new claims are allowed per UTC day. The free
+                model also has a {money(PUBLIC_LIMITS.freeModelDailyUsd)}/day allowance per account.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-white">Pay-As-You-Go and Pro</dt>
+              <dd className="mt-1">
+                Pay-As-You-Go top-ups start at {money(PUBLIC_LIMITS.paygMinTopUpUsd)} (
+                {PUBLIC_LIMITS.paygTopUps.map((n) => money(n)).join(", ")}). Pro is{" "}
+                {money(billing.proPriceUsd)}/month, with {money(billing.proIncludedUsd)} included
+                monthly AI credit and a{" "}
+                {money(billing.proFreeDailyUsd ?? PUBLIC_LIMITS.proFreeDailyUsd)}
+                /day free-model allowance. Paying in QIE coins adds +{bonus}% bonus credits. Credits
+                never expire. QIE is the coin used for that bonus.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-white">Subdomain hosting</dt>
+              <dd className="mt-1">
+                Publishing to <span className="text-white">*.devstation.qie.digital</span> is
+                included: there is no separate hosting subscription. Limits still apply: up to{" "}
+                {PUBLIC_LIMITS.publishPerWalletPerDay} publishes per wallet per day,{" "}
+                {PUBLIC_LIMITS.publishGlobalPerDay} publishes platform-wide per day,{" "}
+                {PUBLIC_LIMITS.maxPublishFiles} files and{" "}
+                {(PUBLIC_LIMITS.maxPublishBytes / (1024 * 1024)).toFixed(0)} MB per app.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-white">On-chain gas fees</dt>
+              <dd className="mt-1">
+                QIE Testnet gas is free within the faucet caps:{" "}
+                {PUBLIC_LIMITS.testnetDripPerWalletQie} test QIE per wallet per day,{" "}
+                {PUBLIC_LIMITS.testnetDripDailyBudgetQie} test QIE per day across the faucet, and{" "}
+                {PUBLIC_LIMITS.testnetDripLifetimeQie} test QIE lifetime per wallet. QIE Mainnet
+                deployments require your own wallet signature and mainnet QIE gas. You always sign
+                mainnet transactions yourself. DevStation never custodies mainnet keys.
+              </dd>
+            </div>
+          </dl>
+        </div>
 
         <div className="h-glass mx-auto mt-6 max-w-[920px] p-5 text-center sm:p-6">
           <p className="text-[14px] leading-relaxed h-muted">

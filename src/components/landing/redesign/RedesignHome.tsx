@@ -34,7 +34,10 @@ import { CONNECT_AI_PARAGRAPHS, CONNECT_AI_PHASE, CONNECT_AI_TITLE } from "@/lib
 import { CODING_AGENT_URL, consoleHref, docsHref } from "@/lib/site-hosts";
 import { HOME_FAQS } from "@/lib/seo/faqs";
 import { BUILTIN_TEMPLATES } from "@/lib/templates/builtin-catalog";
+import { DEMO_SLOTS, LIVE_DEMOS } from "@/lib/templates/live-demos";
+import { HackathonBanner } from "./HackathonBanner";
 import { Pricing } from "./Pricing";
+import { RemixCallout } from "./RemixCallout";
 import "./home.css";
 
 // The public homepage. The hero is "Your idea. Your app. Any AI." The prompt
@@ -66,19 +69,6 @@ const USE_CASE_ICONS: Record<string, typeof Gift> = {
   "community-voting": Vote,
   "blockchain-game": Gamepad2,
 };
-
-const LIVE_DEMOS: { name: string; href: string }[] = [
-  { name: "Restaurant loyalty", href: "https://ocean-grill.devstation.qie.digital" },
-  { name: "Verifiable certificates", href: "https://certificates.devstation.qie.digital" },
-  { name: "Event tickets", href: "https://tickets.devstation.qie.digital" },
-];
-
-/** Addresses reserved for the next published demos. Not linked until they are live. */
-const DEMO_SLOTS: { name: string; host: string }[] = [
-  { name: "Verified marketplace", host: "marketplace.devstation.qie.digital" },
-  { name: "Community voting", host: "vote.devstation.qie.digital" },
-  { name: "Escrow", host: "escrow.devstation.qie.digital" },
-];
 
 type Idea = { label: string; prompt: string; icon: typeof Gift };
 
@@ -552,7 +542,7 @@ function UseCases() {
             return (
               <li key={u.id}>
                 <a
-                  href={agentQuery(`template=${u.id}`)}
+                  href={`/templates/${u.id}`}
                   className="h-glass h-glass-hover flex w-full items-start gap-4 p-5 text-left sm:p-6"
                 >
                   <span className="h-icon h-11 w-11 shrink-0">
@@ -561,7 +551,7 @@ function UseCases() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-[18px] font-semibold">{u.homepageLabel}</span>
-                      <span className="h-badge h-badge-ready">Open template</span>
+                      <span className="h-badge h-badge-ready">Read the guide</span>
                     </span>
                     <span className="mt-1.5 block text-[15px] h-muted">{u.homepageBlurb}</span>
                   </span>
@@ -749,7 +739,7 @@ const FOOTER: Array<{ title: string; links: Array<[string, string]> }> = [
     links: [
       ["DevStation agent", AGENT],
       ["My Apps", AGENT],
-      ["Templates", `${AGENT}${AGENT.includes("?") ? "&" : "?"}tab=templates`],
+      ["Templates", "/templates"],
       ["Console", consoleHref()],
       ["Pricing", "#pricing"],
     ],
@@ -833,6 +823,8 @@ export function RedesignHome() {
         <Header />
         <main>
           <Hero value={value} setValue={setValue} boxRef={boxRef} />
+          <RemixCallout />
+          <HackathonBanner />
           <LiveDemos />
           <WhyBlockchain />
           <UseCases />

@@ -1,6 +1,7 @@
 // JSON-LD for search and answer engines. One @graph per page: Organization,
 // WebSite, BreadcrumbList, and FAQPage when that page shows FAQs.
 
+import { templateLanding } from "@/lib/templates/landing-pages";
 import { faqsForPath } from "./faqs";
 import { breadcrumbItems, normalisePath, pageSeo, SITE_NAME } from "./pages";
 
@@ -55,6 +56,31 @@ export function jsonLdGraph(pathname: string, origin: string) {
         acceptedAnswer: { "@type": "Answer", text: faq.a },
       })),
     });
+  }
+
+  if (path.startsWith("/templates/")) {
+    const landing = templateLanding(path.slice("/templates/".length));
+    if (landing) {
+      graph.push({
+        "@type": "SoftwareApplication",
+        name: `${landing.template.name} · DevStation`,
+        applicationCategory: "DeveloperApplication",
+        operatingSystem: "Web",
+        url: canonical,
+        description: landing.description,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      });
+      graph.push({
+        "@type": "HowTo",
+        name: landing.query,
+        description: landing.whatItDoes,
+        step: landing.howToSteps.map((text, i) => ({
+          "@type": "HowToStep",
+          position: i + 1,
+          text,
+        })),
+      });
+    }
   }
 
   return {

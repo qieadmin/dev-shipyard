@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useProjects } from "@/lib/coding-agent/projects";
 import { cn } from "@/lib/utils";
 import { chosenSlug } from "@/lib/coding-agent/publish-slug";
+import { HackathonRecruit } from "@/components/coding-agent/HackathonRecruit";
 
 // Publishing, as a page: put a project's build live at
 // <name>.devstation.online, publish it again after changes, point a domain of
@@ -499,6 +500,9 @@ function PublishPage() {
           : "Put your app on the web, at an address of its own."
       }
     >
+      <div className="mb-5">
+        <HackathonRecruit />
+      </div>
       {!ready || !hydrated || (workspace && !loaded) ? (
         <p className="flex items-center gap-2 text-[13.5px] text-muted-foreground">
           <LoaderCircle className="h-4 w-4 animate-spin" /> Loading

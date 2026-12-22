@@ -88,6 +88,17 @@ export function isPassthrough(pathname: string): boolean {
 }
 
 const isDocsPath = (p: string) => p === "/docs" || p.startsWith("/docs/");
+/** Public marketing pages that stay on the landing host. */
+export function isSitePublicPath(pathname: string): boolean {
+  return (
+    pathname === "/" ||
+    pathname === "/templates" ||
+    pathname.startsWith("/templates/") ||
+    pathname === "/remix-plugin" ||
+    pathname === "/explore" ||
+    pathname === "/showcase"
+  );
+}
 /** The hackathon app's routes all live under /hackathons. */
 export const isHackathonPath = (p: string) => p === "/hackathons" || p.startsWith("/hackathons/");
 
@@ -199,6 +210,7 @@ export function crossHostTarget(
   }
   if (kind === "site") {
     if (isDocsPath(internalPath)) return docsHref(internalPath, root) + query;
+    if (isSitePublicPath(internalPath)) return null;
     if (internalPath !== "/") return consoleHref(internalPath, root) + query;
     return null;
   }

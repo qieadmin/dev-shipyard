@@ -18,6 +18,7 @@ import { ago } from "@/lib/coding-agent/steps";
 import { greeting } from "@/lib/coding-agent/greeting";
 import { appUrl } from "@/lib/site-hosts";
 import { cn } from "@/lib/utils";
+import { HackathonRecruit } from "./HackathonRecruit";
 import { Dropdown, MenuItem, RoundButton, primaryButton, secondaryButton } from "./primitives";
 import { ProjectThumb, RemoteThumb, TemplateThumb } from "./ProjectThumb";
 import {
@@ -282,6 +283,12 @@ export function Landing({
               </TabButton>
             </div>
           </div>
+
+          {tab === "templates" && (
+            <div className="mt-8">
+              <HackathonRecruit />
+            </div>
+          )}
 
           <div className="mt-8">
             {tab === "recent" ? (
