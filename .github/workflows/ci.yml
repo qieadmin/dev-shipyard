@@ -97,8 +97,17 @@ jobs:
       - name: Install Foundry
         run: |
           curl -L https://foundry.paradigm.xyz | bash
-          "$HOME/.foundry/bin/foundryup"
-          echo "$HOME/.foundry/bin" >> "$GITHUB_PATH"
+          # foundryup moved from ~/.foundry/bin to ~/.config/.foundry/bin.
+          FOUNDRYUP=""
+          for candidate in "$HOME/.foundry/bin/foundryup" "$HOME/.config/.foundry/bin/foundryup"; do
+            if [ -x "$candidate" ]; then FOUNDRYUP="$candidate"; break; fi
+          done
+          if [ -z "$FOUNDRYUP" ]; then
+            echo "foundryup was not installed"
+            exit 1
+          fi
+          "$FOUNDRYUP"
+          echo "$(dirname "$FOUNDRYUP")" >> "$GITHUB_PATH"
 
       - name: Compile, test and build every template
         run: node scripts/verify-templates.mjs
