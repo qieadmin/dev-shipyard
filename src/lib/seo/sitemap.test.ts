@@ -25,6 +25,14 @@ describe("sitemap", () => {
     for (const path of Object.values(SITEMAP_ROUTES).flat()) {
       // Featured events are served by the dynamic /hackathons/$id route.
       if (featured.has(path) && !routeFileExists(path)) continue;
+      // Template guides are served by the dynamic /templates/$slug route.
+      if (/^\/templates\/[^/]+$/.test(path)) {
+        expect(
+          routeFileExists("/templates/$slug") ||
+            existsSync(join(import.meta.dir, "../../routes/templates.$slug.tsx")),
+        ).toBe(true);
+        continue;
+      }
       expect(routeFileExists(path)).toBe(true);
     }
   });
@@ -44,7 +52,11 @@ describe("sitemap", () => {
     expect(hack).toContain(`https://hackathon.${ROOT}/`);
     expect(hack.some((u) => u.includes("/hackathons"))).toBe(false);
 
-    expect(sitemapUrls(`https://${ROOT}`, ROOT, ROOT)).toEqual([`https://${ROOT}/`]);
+    const site = sitemapUrls(`https://${ROOT}`, ROOT, ROOT);
+    expect(site[0]).toBe(`https://${ROOT}/`);
+    expect(site).toContain(`https://${ROOT}/templates`);
+    expect(site).toContain(`https://${ROOT}/templates/restaurant-loyalty`);
+    expect(site).toContain(`https://${ROOT}/remix-plugin`);
   });
 
   it("lists every page at its plain path with no root domain", () => {
@@ -82,7 +94,11 @@ describe("seo extras", () => {
     expect(text.startsWith("# QIE DevStation")).toBe(true);
     expect(text).toContain("https://devstation.qie.digital/docs/quickstart");
     expect(text).toContain("[About QIE Blockchain](https://qie.digital)");
+    expect(text).toContain("https://devstation.qie.digital/templates/restaurant-loyalty");
+    expect(text).toContain("https://devstation.qie.digital/remix-plugin");
+    expect(text).toContain("$50/day");
     expect(text).not.toMatch(/QIE Pass|Galaxi|Sumsub|BitMart|6 chains/i);
+    expect(text).not.toMatch(/\$QIE/);
   });
 
   it("emits valid JSON-LD with FAQPage on pages that show FAQs", () => {
@@ -95,5 +111,11 @@ describe("seo extras", () => {
     const docs = jsonLdGraph("/docs/quickstart", "https://devstation.qie.digital");
     const docTypes = (docs["@graph"] as Array<{ "@type": string }>).map((n) => n["@type"]);
     expect(docTypes).toEqual(["Organization", "WebSite", "BreadcrumbList"]);
+
+    const loyalty = jsonLdGraph("/templates/restaurant-loyalty", "https://devstation.qie.digital");
+    const loyaltyTypes = (loyalty["@graph"] as Array<{ "@type": string }>).map((n) => n["@type"]);
+    expect(loyaltyTypes).toContain("FAQPage");
+    expect(loyaltyTypes).toContain("SoftwareApplication");
+    expect(loyaltyTypes).toContain("HowTo");
   });
 });

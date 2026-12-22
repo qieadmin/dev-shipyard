@@ -217,7 +217,11 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const hydrateTheme = useTheme((s) => s.hydrate);
   const pathname = useRouterState({ select: (r) => r.location.pathname });
-  const isLanding = pathname === "/";
+  const isLanding =
+    pathname === "/" ||
+    pathname === "/templates" ||
+    pathname.startsWith("/templates/") ||
+    pathname === "/remix-plugin";
   const isExplore = isExplorePath(pathname);
   // The docs are their own site, with their own header and navigation, rather
   // than a page inside the console's sidebar.

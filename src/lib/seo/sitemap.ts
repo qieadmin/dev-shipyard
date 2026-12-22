@@ -10,10 +10,16 @@
 
 import { FEATURED_HACKATHONS } from "@/lib/hackathons/featured";
 import { hostKind, toPublicPath, type HostKind } from "@/lib/site-hosts";
+import { TEMPLATE_LANDING_SLUGS } from "@/lib/templates/landing-pages";
 
 /** Route paths (as the router knows them) for each part of the app. */
 export const SITEMAP_ROUTES: Record<HostKind, string[]> = {
-  site: ["/"],
+  site: [
+    "/",
+    "/templates",
+    "/remix-plugin",
+    ...TEMPLATE_LANDING_SLUGS.map((slug) => `/templates/${slug}`),
+  ],
   console: [
     "/learn",
     "/overview",
@@ -96,7 +102,7 @@ export function sitemapUrls(origin: string, host: string, root?: string): string
 }
 
 /** Content date written into every sitemap <lastmod>. Bump when public pages change. */
-export const SITEMAP_LASTMOD = "2026-12-21";
+export const SITEMAP_LASTMOD = "2026-12-22";
 
 const ROBOTS_AGENTS = [
   "*",

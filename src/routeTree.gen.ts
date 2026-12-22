@@ -113,6 +113,8 @@ import { Route as LearnTutorialIdRouteImport } from './routes/learn.$tutorialId'
 import { Route as RoutebookIndexRouteImport } from './routes/routebook.index'
 import { Route as RoutebookTxHashRouteImport } from './routes/routebook.$txHash'
 import { Route as RoutebookLabelsRouteImport } from './routes/routebook.labels'
+import { Route as TemplatesIndexRouteImport } from './routes/templates.index'
+import { Route as TemplatesSlugRouteImport } from './routes/templates.$slug'
 import { Route as AgentAdminAccessRouteImport } from './routes/agent.admin.access'
 import { Route as AgentAdminFeedbackRouteImport } from './routes/agent.admin.feedback'
 import { Route as AgentAdminLimitsRouteImport } from './routes/agent.admin.limits'
@@ -712,6 +714,16 @@ const RoutebookLabelsRoute = RoutebookLabelsRouteImport.update({
   path: '/routebook/labels',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TemplatesIndexRoute = TemplatesIndexRouteImport.update({
+  id: '/templates/',
+  path: '/templates/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TemplatesSlugRoute = TemplatesSlugRouteImport.update({
+  id: '/templates/$slug',
+  path: '/templates/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AgentAdminAccessRoute = AgentAdminAccessRouteImport.update({
   id: '/agent/admin/access',
   path: '/agent/admin/access',
@@ -1214,6 +1226,7 @@ export interface FileRoutesByFullPath {
   '/learn/$tutorialId': typeof LearnTutorialIdRoute
   '/routebook/$txHash': typeof RoutebookTxHashRoute
   '/routebook/labels': typeof RoutebookLabelsRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
   '/agent/': typeof AgentIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/explorer/': typeof ExplorerIndexRoute
@@ -1221,6 +1234,7 @@ export interface FileRoutesByFullPath {
   '/launchkit/': typeof LaunchkitIndexRoute
   '/learn/': typeof LearnIndexRoute
   '/routebook/': typeof RoutebookIndexRoute
+  '/templates/': typeof TemplatesIndexRoute
   '/agent/admin/access': typeof AgentAdminAccessRoute
   '/agent/admin/feedback': typeof AgentAdminFeedbackRoute
   '/agent/admin/limits': typeof AgentAdminLimitsRoute
@@ -1393,6 +1407,7 @@ export interface FileRoutesByTo {
   '/learn/$tutorialId': typeof LearnTutorialIdRoute
   '/routebook/$txHash': typeof RoutebookTxHashRoute
   '/routebook/labels': typeof RoutebookLabelsRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
   '/agent': typeof AgentIndexRoute
   '/docs': typeof DocsIndexRoute
   '/explorer': typeof ExplorerIndexRoute
@@ -1400,6 +1415,7 @@ export interface FileRoutesByTo {
   '/launchkit': typeof LaunchkitIndexRoute
   '/learn': typeof LearnIndexRoute
   '/routebook': typeof RoutebookIndexRoute
+  '/templates': typeof TemplatesIndexRoute
   '/agent/admin/access': typeof AgentAdminAccessRoute
   '/agent/admin/feedback': typeof AgentAdminFeedbackRoute
   '/agent/admin/limits': typeof AgentAdminLimitsRoute
@@ -1578,6 +1594,7 @@ export interface FileRoutesById {
   '/learn/$tutorialId': typeof LearnTutorialIdRoute
   '/routebook/$txHash': typeof RoutebookTxHashRoute
   '/routebook/labels': typeof RoutebookLabelsRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
   '/agent/': typeof AgentIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/explorer/': typeof ExplorerIndexRoute
@@ -1585,6 +1602,7 @@ export interface FileRoutesById {
   '/launchkit/': typeof LaunchkitIndexRoute
   '/learn/': typeof LearnIndexRoute
   '/routebook/': typeof RoutebookIndexRoute
+  '/templates/': typeof TemplatesIndexRoute
   '/agent/admin/access': typeof AgentAdminAccessRoute
   '/agent/admin/feedback': typeof AgentAdminFeedbackRoute
   '/agent/admin/limits': typeof AgentAdminLimitsRoute
@@ -1764,6 +1782,7 @@ export interface FileRouteTypes {
     | '/learn/$tutorialId'
     | '/routebook/$txHash'
     | '/routebook/labels'
+    | '/templates/$slug'
     | '/agent/'
     | '/docs/'
     | '/explorer/'
@@ -1771,6 +1790,7 @@ export interface FileRouteTypes {
     | '/launchkit/'
     | '/learn/'
     | '/routebook/'
+    | '/templates/'
     | '/agent/admin/access'
     | '/agent/admin/feedback'
     | '/agent/admin/limits'
@@ -1943,6 +1963,7 @@ export interface FileRouteTypes {
     | '/learn/$tutorialId'
     | '/routebook/$txHash'
     | '/routebook/labels'
+    | '/templates/$slug'
     | '/agent'
     | '/docs'
     | '/explorer'
@@ -1950,6 +1971,7 @@ export interface FileRouteTypes {
     | '/launchkit'
     | '/learn'
     | '/routebook'
+    | '/templates'
     | '/agent/admin/access'
     | '/agent/admin/feedback'
     | '/agent/admin/limits'
@@ -2127,6 +2149,7 @@ export interface FileRouteTypes {
     | '/learn/$tutorialId'
     | '/routebook/$txHash'
     | '/routebook/labels'
+    | '/templates/$slug'
     | '/agent/'
     | '/docs/'
     | '/explorer/'
@@ -2134,6 +2157,7 @@ export interface FileRouteTypes {
     | '/launchkit/'
     | '/learn/'
     | '/routebook/'
+    | '/templates/'
     | '/agent/admin/access'
     | '/agent/admin/feedback'
     | '/agent/admin/limits'
@@ -2278,10 +2302,12 @@ export interface RootRouteChildren {
   LearnTutorialIdRoute: typeof LearnTutorialIdRoute
   RoutebookTxHashRoute: typeof RoutebookTxHashRoute
   RoutebookLabelsRoute: typeof RoutebookLabelsRoute
+  TemplatesSlugRoute: typeof TemplatesSlugRoute
   AgentIndexRoute: typeof AgentIndexRoute
   LaunchkitIndexRoute: typeof LaunchkitIndexRoute
   LearnIndexRoute: typeof LearnIndexRoute
   RoutebookIndexRoute: typeof RoutebookIndexRoute
+  TemplatesIndexRoute: typeof TemplatesIndexRoute
   AgentAdminAccessRoute: typeof AgentAdminAccessRoute
   AgentAdminFeedbackRoute: typeof AgentAdminFeedbackRoute
   AgentAdminLimitsRoute: typeof AgentAdminLimitsRoute
@@ -3051,6 +3077,20 @@ declare module '@tanstack/react-router' {
       path: '/routebook/labels'
       fullPath: '/routebook/labels'
       preLoaderRoute: typeof RoutebookLabelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates/': {
+      id: '/templates/'
+      path: '/templates'
+      fullPath: '/templates/'
+      preLoaderRoute: typeof TemplatesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates/$slug': {
+      id: '/templates/$slug'
+      path: '/templates/$slug'
+      fullPath: '/templates/$slug'
+      preLoaderRoute: typeof TemplatesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agent/admin/access': {
@@ -3896,10 +3936,12 @@ const rootRouteChildren: RootRouteChildren = {
   LearnTutorialIdRoute: LearnTutorialIdRoute,
   RoutebookTxHashRoute: RoutebookTxHashRoute,
   RoutebookLabelsRoute: RoutebookLabelsRoute,
+  TemplatesSlugRoute: TemplatesSlugRoute,
   AgentIndexRoute: AgentIndexRoute,
   LaunchkitIndexRoute: LaunchkitIndexRoute,
   LearnIndexRoute: LearnIndexRoute,
   RoutebookIndexRoute: RoutebookIndexRoute,
+  TemplatesIndexRoute: TemplatesIndexRoute,
   AgentAdminAccessRoute: AgentAdminAccessRoute,
   AgentAdminFeedbackRoute: AgentAdminFeedbackRoute,
   AgentAdminLimitsRoute: AgentAdminLimitsRoute,

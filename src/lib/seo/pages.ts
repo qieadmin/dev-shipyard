@@ -3,6 +3,7 @@
 // even when a page only sets { title }.
 
 import { DOC_NAV } from "@/components/docs/nav";
+import { templateLanding } from "@/lib/templates/landing-pages";
 
 export const HOME_TITLE = "DevStation: Your idea. Your app. Any AI.";
 export const HOME_DESCRIPTION =
@@ -143,6 +144,18 @@ const CONSOLE_PAGES: Record<string, PageSeo> = {
     description: "Terms and privacy for DevStation Hackathons.",
     ogType: "article",
   },
+  "/templates": {
+    title: "DevStation templates: build a blockchain app",
+    description:
+      "Guides for DevStation's ten tested templates: loyalty, tickets, certificates, marketplaces, payments, escrow, voting, games and more.",
+    ogType: "website",
+  },
+  "/remix-plugin": {
+    title: "QIE Blockchain Remix Plugin: DevStation",
+    description:
+      "Compile and deploy Solidity contracts to QIE Blockchain from Remix IDE with the DevStation plugin URL. Official Remix directory listing in progress.",
+    ogType: "website",
+  },
 };
 
 const DOC_PAGES: Record<string, PageSeo> = Object.fromEntries(
@@ -171,6 +184,12 @@ export function pageSeo(pathname: string): PageSeo {
   const path = normalisePath(pathname);
   if (path === "/") {
     return { title: HOME_TITLE, description: HOME_DESCRIPTION, ogType: "website" };
+  }
+  if (path.startsWith("/templates/")) {
+    const landing = templateLanding(path.slice("/templates/".length));
+    if (landing) {
+      return { title: landing.title, description: landing.description, ogType: "article" };
+    }
   }
   if (CONSOLE_PAGES[path]) return CONSOLE_PAGES[path];
   if (DOC_PAGES[path]) return DOC_PAGES[path];
@@ -212,6 +231,17 @@ export function breadcrumbItems(
     if (path !== "/docs") {
       const doc = DOC_NAV.flatMap((g) => g.items).find((i) => i.to === path);
       items.push({ name: doc?.label ?? pageSeo(path).title, url: `${base}${path}` });
+    }
+    return items;
+  }
+  if (path === "/templates" || path.startsWith("/templates/")) {
+    items.push({ name: "Templates", url: `${base}/templates` });
+    if (path !== "/templates") {
+      const landing = templateLanding(path.slice("/templates/".length));
+      items.push({
+        name: landing?.template.name ?? pageSeo(path).title,
+        url: `${base}${path}`,
+      });
     }
     return items;
   }

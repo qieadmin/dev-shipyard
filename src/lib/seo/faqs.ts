@@ -1,6 +1,8 @@
 // Visible FAQ copy, shared by the pages and by FAQPage JSON-LD so the
 // structured data cannot drift from what a visitor reads.
 
+import { templateLanding } from "@/lib/templates/landing-pages";
+
 export type FaqEntry = { q: string; a: string };
 
 /** Homepage FAQs: question-shaped, answered in the first sentence. */
@@ -95,5 +97,8 @@ export function faqsForPath(pathname: string): FaqEntry[] | null {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (path === "/") return HOME_FAQS;
   if (path === "/docs/faq") return DOCS_FAQS;
+  if (path.startsWith("/templates/")) {
+    return templateLanding(path.slice("/templates/".length))?.faqs ?? null;
+  }
   return null;
 }
