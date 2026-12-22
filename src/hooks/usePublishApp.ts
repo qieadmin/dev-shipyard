@@ -115,6 +115,30 @@ export function usePublishApp() {
     [wallet],
   );
 
+  /** Put the live site back to the publish before the current one. */
+  const rollback = useCallback(
+    async (project: AppProject): Promise<boolean> => {
+      if (!wallet || !project.liveUrl) return false;
+      const slug = project.liveUrl.replace(/^https?:\/\//, "").split(".")[0];
+      const res = await fetchWithGrant("/api/publish", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "rollback", slug, owner: wallet }),
+      }).catch(() => null);
+      const body = (await res?.json().catch(() => null)) as {
+        ok?: boolean;
+        message?: string;
+      } | null;
+      if (res?.ok && body?.ok) {
+        toast.success("Rolled back to the previous publish.");
+        return true;
+      }
+      toast.error(body?.message ?? "Could not roll that app back.");
+      return false;
+    },
+    [wallet],
+  );
+
   /** Take a published app down. The subdomain becomes available again. */
   const unpublish = useCallback(
     async (project: AppProject): Promise<boolean> => {
@@ -137,5 +161,5 @@ export function usePublishApp() {
     [wallet],
   );
 
-  return { publish, unpublish, publishing };
+  return { publish, unpublish, rollback, publishing };
 }

@@ -10,9 +10,10 @@
 // a half-replaced site being served. Only the wallet in the manifest may
 // replace or remove a site.
 //
-// Files are not kept after they stop being served: a republish deletes the
-// version it replaced, and taking a site down deletes all of its files,
-// leaving only a tombstone that says when (no owner, no content).
+// The version a republish replaced is kept as `previousVersion`, so the owner
+// can roll the live site back to it. Older leftovers are deleted, and taking
+// a site down deletes all of its files, leaving only a tombstone that says
+// when (no owner, no content).
 
 import { docStore, type DocStore } from "@/lib/records/doc-store.server";
 import {
@@ -119,21 +120,45 @@ function versionTime(version: string): number {
 async function pruneFiles(
   store: DocStore,
   slug: string,
-  keep: string | null,
+  keep: string | readonly (string | null)[] | null,
   drop: string | null,
   now: number,
 ): Promise<void> {
+  const kept = new Set(
+    (Array.isArray(keep) ? keep : [keep]).filter((v): v is string => typeof v === "string" && !!v),
+  );
   try {
     const keys = await store.list(`file/${slug}/`);
     const doomed = keys.filter((key) => {
       const version = key.split("/")[2] ?? "";
-      if (version === keep) return false;
+      if (kept.has(version)) return false;
       return version === drop || now - versionTime(version) > STALE_VERSION_MS;
     });
     await inParallel(doomed, WRITE_CONCURRENCY, (key) => store.delete(key));
   } catch (err) {
     console.error(`[devstation] could not delete old files of ${slug}:`, err);
   }
+}
+
+async function versionStats(
+  store: DocStore,
+  slug: string,
+  version: string,
+): Promise<{ fileCount: number; bytes: number } | null> {
+  const keys = await store.list(versionPrefix(slug, version));
+  if (keys.length === 0) return null;
+  const encoder = new TextEncoder();
+  let bytes = 0;
+  let fileCount = 0;
+  let hasIndex = false;
+  for (const key of keys) {
+    const file = await store.get<{ path: string; body: string }>(key);
+    if (!file) continue;
+    fileCount += 1;
+    bytes += encoder.encode(file.body).length;
+    if (file.path === "index.html") hasIndex = true;
+  }
+  return hasIndex ? { fileCount, bytes } : null;
 }
 
 export interface PublishResult {
@@ -197,11 +222,13 @@ export async function publishSite(
   );
   // Then the switch, refused if someone else claimed the name meanwhile.
   let replaced = null as string | null;
+  let dropOlder = null as string | null;
   try {
     await store.update<SiteDoc>(siteKey(slug), (cur) => {
       const was = live(cur);
       if (was && was.owner.toLowerCase() !== input.owner.toLowerCase()) throw new Taken();
       replaced = was?.version ?? null;
+      dropOlder = was?.previousVersion ?? null;
       return {
         slug: slug!,
         owner: input.owner,
@@ -210,6 +237,7 @@ export async function publishSite(
         fileCount: files.length,
         bytes,
         version,
+        ...(was?.version ? { previousVersion: was.version } : {}),
       };
     });
   } catch (err) {
@@ -219,8 +247,9 @@ export async function publishSite(
       return { ok: false, message: "That name was just taken by another wallet." };
     throw err;
   }
-  // The version this one replaced is no longer served by anyone.
-  await pruneFiles(store, slug, version, replaced, now);
+  // Keep the version this one replaced so the owner can roll back; drop
+  // anything older, and any leftover from a publish that never switched.
+  await pruneFiles(store, slug, [version, replaced], dropOlder, now);
   await store.update<{ slugs: string[] }>(ownerKey(input.owner), (cur) => ({
     slugs: [slug!, ...(cur?.slugs ?? []).filter((s) => s !== slug)].slice(0, 500),
   }));
@@ -245,11 +274,59 @@ export async function unpublishSite(
   });
   if (removed === null) return false;
   // The content goes with the site: only the tombstone above is kept.
-  await pruneFiles(store, clean, null, removed, now);
+  try {
+    const keys = await store.list(`file/${clean}/`);
+    await inParallel(keys, WRITE_CONCURRENCY, (key) => store.delete(key));
+  } catch (err) {
+    console.error(`[devstation] could not delete files of ${clean}:`, err);
+    await pruneFiles(store, clean, null, removed, now);
+  }
   await store.update<{ slugs: string[] }>(ownerKey(owner), (cur) => ({
     slugs: (cur?.slugs ?? []).filter((s) => s !== clean),
   }));
   return true;
+}
+
+/** Point a site back at the version it served before the last publish.
+ *  The version that was live becomes the new previous, so a second rollback
+ *  restores it. Only the owner may do this. */
+export async function rollbackSite(
+  store: DocStore,
+  slug: string,
+  owner: string,
+  now = Date.now(),
+): Promise<{ ok: true; site: SiteManifest } | { ok: false; message: string }> {
+  const clean = normaliseSlug(slug);
+  if (!clean) return { ok: false, message: "That name cannot be used." };
+  const current = await readSite(store, clean);
+  if (!current || current.owner.toLowerCase() !== owner.toLowerCase()) {
+    return { ok: false, message: "That site is not yours, or is gone." };
+  }
+  const previous = current.previousVersion;
+  if (!previous) {
+    return { ok: false, message: "There is no earlier publish to roll back to." };
+  }
+  const stats = await versionStats(store, clean, previous);
+  if (!stats) {
+    return { ok: false, message: "The earlier publish is no longer stored." };
+  }
+  let saved: SiteManifest | null = null;
+  await store.update<SiteDoc>(siteKey(clean), (cur) => {
+    const was = live(cur);
+    if (!was || was.owner.toLowerCase() !== owner.toLowerCase()) return cur as SiteDoc;
+    if (was.previousVersion !== previous) return was;
+    saved = {
+      ...was,
+      version: previous,
+      previousVersion: was.version,
+      fileCount: stats.fileCount,
+      bytes: stats.bytes,
+      updatedAt: now,
+    };
+    return saved;
+  });
+  if (!saved) return { ok: false, message: "The site changed while rolling back. Try again." };
+  return { ok: true, site: saved };
 }
 
 export async function sitesFor(store: DocStore, owner: string): Promise<SiteManifest[]> {

@@ -44,6 +44,7 @@ interface SiteView {
   deployedAt: string | null;
   /** Listed on DevStation's showcase (devstation.online/showcase). */
   showcase?: boolean;
+  canRollback?: boolean;
 }
 
 interface DomainStatus {
@@ -285,13 +286,18 @@ function PublishPage() {
   const [sitesDomain, setSitesDomain] = useState("devstation.online");
   const [customDomains, setCustomDomains] = useState(false);
   const [slug, setSlug] = useState("");
-  const [slugState, setSlugState] = useState<{ ok: boolean; message: string | null } | null>(null);
+  const [slugState, setSlugState] = useState<{
+    ok: boolean;
+    message: string | null;
+    suggestions: string[];
+  } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [domain, setDomain] = useState("");
   const [status, setStatus] = useState<DomainStatus | null>(null);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [autoChecking, setAutoChecking] = useState(false);
   const [confirmDown, setConfirmDown] = useState(false);
+  const [confirmRollback, setConfirmRollback] = useState(false);
   /** For a first publish: list it on the showcase too. */
   const [listIt, setListIt] = useState(true);
   const live = useReach(site?.id ?? null, "site", !!site);
@@ -333,11 +339,21 @@ function PublishPage() {
     if (site || !slug) return;
     setSlugState(null);
     const t = setTimeout(async () => {
-      const r = await api<{ available: boolean; message: string | null }>("/api/agent/sites", {
+      const r = await api<{
+        available: boolean;
+        message: string | null;
+        suggestions?: string[];
+      }>("/api/agent/sites", {
         method: "POST",
         body: JSON.stringify({ action: "check", slug, workspace }),
       });
-      if (r.ok) setSlugState({ ok: r.data.available, message: r.data.message });
+      if (r.ok) {
+        setSlugState({
+          ok: r.data.available,
+          message: r.data.message,
+          suggestions: r.data.suggestions ?? [],
+        });
+      }
     }, 400);
     return () => clearTimeout(t);
   }, [slug, site, workspace]);
@@ -456,6 +472,21 @@ function PublishPage() {
     if (!r.ok) return void toast.error(r.message);
     setSite(r.data.site);
     setStatus(null);
+  };
+
+  const rollback = async () => {
+    if (!site) return;
+    setBusy("rollback");
+    const r = await api<{ site: SiteView }>("/api/agent/sites", {
+      method: "POST",
+      body: JSON.stringify({ action: "rollback", siteId: site.id }),
+    });
+    setBusy(null);
+    setConfirmRollback(false);
+    if (!r.ok) return void toast.error(r.message);
+    toast.success("Rolled back to the previous publish.");
+    await load();
+    void live.check();
   };
 
   const unpublish = async () => {
@@ -593,18 +624,51 @@ function PublishPage() {
                       minute: "2-digit",
                     })}`}
                 </p>
-                <button
-                  onClick={() => void publish()}
-                  disabled={!!busy}
-                  className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-border px-4 text-[13.5px] font-medium transition hover:bg-surface-2 disabled:opacity-60"
-                >
-                  {busy === "publish" ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" />
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => void publish()}
+                    disabled={!!busy}
+                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-4 text-[13.5px] font-medium transition hover:bg-surface-2 disabled:opacity-60"
+                  >
+                    {busy === "publish" ? (
+                      <LoaderCircle className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4" />
+                    )}
+                    Publish latest
+                  </button>
+                  {site.canRollback && (
+                    <button
+                      onClick={() => setConfirmRollback(true)}
+                      disabled={!!busy}
+                      className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-4 text-[13.5px] font-medium transition hover:bg-surface-2 disabled:opacity-60"
+                    >
+                      Rollback
+                    </button>
                   )}
-                  Publish latest
-                </button>
+                </div>
+                {confirmRollback && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background p-3">
+                    <p className="flex-1 text-[13px]">
+                      Roll {site.url.replace(/^https:\/\//, "")} back to the previous publish? The
+                      current version stays stored so you can roll forward.
+                    </p>
+                    <button
+                      onClick={() => setConfirmRollback(false)}
+                      className="rounded-lg px-3 py-1.5 text-[13px] text-muted-foreground"
+                    >
+                      Keep current
+                    </button>
+                    <button
+                      onClick={() => void rollback()}
+                      disabled={!!busy}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground disabled:opacity-60"
+                    >
+                      {busy === "rollback" && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
+                      Roll back
+                    </button>
+                  </div>
+                )}
                 <ShowcaseSwitch
                   checked={!!site.showcase}
                   busy={busy === "showcase"}
@@ -647,6 +711,21 @@ function PublishPage() {
                       ? "Available"
                       : (slugState.message ?? "Not available")}
                 </p>
+                {slugState && slugState.suggestions.length > 0 && !slugState.ok && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[12.5px] text-muted-foreground">Try:</span>
+                    {slugState.suggestions.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setSlug(s)}
+                        className="rounded-md border border-border px-1.5 py-0.5 text-[12.5px] text-muted-foreground hover:border-primary hover:text-primary"
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <ShowcaseSwitch checked={listIt} disabled={!!busy} onChange={setListIt} />
                 <button
                   onClick={() => void publish()}

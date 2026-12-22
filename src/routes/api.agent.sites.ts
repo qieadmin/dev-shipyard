@@ -19,11 +19,14 @@ import {
   provesOwnership,
   removeDomain,
   setDomain,
+  previousDeploy,
+  rollbackSite,
   siteUrl,
   slugProblem,
   unpublishSite,
   type Site,
 } from "@/lib/hosting/sites.server";
+import { slugCandidates } from "@/lib/publish/sites";
 import { checkReach } from "@/lib/hosting/reach.server";
 import { heldInConsole, releaseAgentHost } from "@/lib/coding-agent/site-hosts.server";
 import { refuseNonMember } from "@/lib/access/members.server";
@@ -58,6 +61,7 @@ const body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("check_domain"), siteId: z.string().uuid() }),
   z.object({ action: z.literal("remove_domain"), siteId: z.string().uuid() }),
   z.object({ action: z.literal("unpublish"), siteId: z.string().uuid() }),
+  z.object({ action: z.literal("rollback"), siteId: z.string().uuid() }),
   z.object({
     action: z.literal("showcase"),
     siteId: z.string().uuid(),
@@ -100,16 +104,20 @@ export const Route = createFileRoute("/api/agent/sites")({
           const listed = await agentShowcaseRecords(owner, requestEmail(request)).catch(
             () => ({}) as Awaited<ReturnType<typeof agentShowcaseRecords>>,
           );
+          const sites = await Promise.all(
+            rows.map(async (s) => ({
+              ...view(s),
+              showcase: listed[s.slug]?.showcase ?? false,
+              tagline: listed[s.slug]?.tagline ?? null,
+              canRollback: !!(await previousDeploy(s).catch(() => null)),
+            })),
+          );
           return Response.json(
             {
               ok: true,
               sitesDomain: SITES_DOMAIN,
               customDomains: customDomainsEnabled(),
-              sites: rows.map((s) => ({
-                ...view(s),
-                showcase: listed[s.slug]?.showcase ?? false,
-                tagline: listed[s.slug]?.tagline ?? null,
-              })),
+              sites,
             },
             { headers: { "cache-control": "no-store" } },
           );
@@ -133,7 +141,24 @@ export const Route = createFileRoute("/api/agent/sites")({
         try {
           if (data.action === "check") {
             const problem = slugProblem(data.slug);
-            if (problem) return Response.json({ ok: true, available: false, message: problem });
+            if (problem) {
+              const suggestions: string[] = [];
+              for (const candidate of slugCandidates(data.slug, owner)) {
+                if (suggestions.length >= 3) break;
+                if (slugProblem(candidate)) continue;
+                const [taken] = await select<Site>(
+                  "sites",
+                  `slug=eq.${encodeURIComponent(candidate)}&select=owner`,
+                );
+                if (!taken && !(await heldInConsole(candidate, owner))) suggestions.push(candidate);
+              }
+              return Response.json({
+                ok: true,
+                available: false,
+                message: problem,
+                suggestions,
+              });
+            }
             const [taken] = await select<Site>(
               "sites",
               `slug=eq.${encodeURIComponent(data.slug)}&select=owner,workspace`,
@@ -175,6 +200,15 @@ export const Route = createFileRoute("/api/agent/sites")({
             await releaseAgentHost(site.slug);
             await recordAgentUnpublish(site.slug, owner, requestEmail(request));
             return Response.json({ ok: true });
+          }
+
+          if (data.action === "rollback") {
+            const rolled = await rollbackSite(site);
+            if (!rolled.ok) return fail("rollback", rolled.message, 400);
+            return Response.json({
+              ok: true,
+              site: { ...view(rolled.site), canRollback: true },
+            });
           }
 
           if (data.action === "showcase") {

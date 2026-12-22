@@ -7,6 +7,7 @@ import { grantOwner } from "@/lib/agent-access/claims.server";
 import {
   publishSite,
   readSite,
+  rollbackSite,
   sitesFor,
   siteStore,
   slugStatus,
@@ -59,6 +60,12 @@ const publishSchema = z.object({
 });
 
 const removeSchema = z.object({
+  slug: z.string().min(1).max(60),
+  owner: z.string().regex(ADDRESS),
+});
+
+const rollbackSchema = z.object({
+  action: z.literal("rollback"),
   slug: z.string().min(1).max(60),
   owner: z.string().regex(ADDRESS),
 });
@@ -133,6 +140,23 @@ export const Route = createFileRoute("/api/publish")({
         if (!granted) return fail(...NO_GRANT);
 
         const raw = await request.json().catch(() => null);
+        const rollback = rollbackSchema.safeParse(raw);
+        if (rollback.success) {
+          if (rollback.data.owner.toLowerCase() !== granted.toLowerCase()) {
+            return fail("owner_mismatch", "You can only roll back your own sites.", 403);
+          }
+          const store = await siteStore();
+          if (!store) return fail("unavailable", "Publishing is unavailable.", 503);
+          const result = await rollbackSite(store, rollback.data.slug, granted);
+          if (!result.ok) return fail("rollback", result.message, 400);
+          return Response.json({
+            ok: true,
+            slug: result.site.slug,
+            url: `https://${result.site.slug}.${APPS_DOMAIN}`,
+            version: result.site.version,
+            previousVersion: result.site.previousVersion ?? null,
+          });
+        }
         const parsed = publishSchema.safeParse(raw);
         if (!parsed.success) return fail("invalid_body", "Malformed publish request.", 400);
         // The owner is the wallet that signed, not the one in the body. A site
